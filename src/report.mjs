@@ -20,7 +20,9 @@ export function renderReport(state, runId, receipt = buildReceipt(state)) {
   const table = entries.map(([name, step]) => `| ${name} | ${step.status} | ${step.error ? oneLine(step.error) : summarize(step.output)} |`).join('\n') || '| none | not started | No steps recorded |';
   const attention = unfinished.length
     ? unfinished.map(([name, step]) => `- **${name}** (${step.status}): ${step.error ? oneLine(step.error) : 'did not finish'}`).join('\n')
-    : '- Review the generated diff before merging or deploying.\n- Confirm credentials, SonarQube project configuration, and any proposed dependency changes.';
+    : receipt.blockers.length
+      ? receipt.blockers.map(item => `- ${oneLine(item)}`).join('\n')
+      : '- No follow-up required.';
   const risk = policy
     ? `- Risk exposure score: **${policy.exposure}**\n- Automatic candidates: **${policy.candidates.length} of at most ${policy.policy.maxChanges}**\n- Risk represented by candidates: **${policy.estimatedRiskRemoved}**\n- Held for human review: **${policy.held.length}**\n\n`
     : '';
