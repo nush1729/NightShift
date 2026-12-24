@@ -17,6 +17,7 @@ test('console indexes saved reports and rejects unsafe paths', async t => {
   const html = await readFile(await writeConsole(dir), 'utf8');
   assert.match(html, /shift-1\/morning-report.html/);
   assert.match(html, /Completed/);
+  assert.match(html, /<svg class="dawn"/);
   assert.doesNotMatch(html, /unfinished\/morning-report/);
   assert.doesNotMatch(renderConsole([{ id: '../escape', status: '<script>' }]), /escape|<script>/);
 });
