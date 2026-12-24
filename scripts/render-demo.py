@@ -16,6 +16,9 @@ capture = controlled
 events = lambda path: [json.loads(line) for line in path.read_text().splitlines()]
 recovery_events = events(controlled / "recovery-events.jsonl")
 controlled_events = events(controlled / "events.jsonl")
+watch = root / "runs/evidence-watch-auto-1798112177440"
+summary = json.loads((watch / "public-summary.json").read_text())
+report = (watch / "morning-report.md").read_text().splitlines()
 
 font_path = "/System/Library/Fonts/Supplemental/Arial.ttf"
 mono_path = "/System/Library/Fonts/Menlo.ttc"
@@ -60,6 +63,26 @@ frames = [
     slide("Pull the plug", "A real process was killed and restarted", event_lines(recovery_events)),
     slide("Recovery timeline", "Checkpoint events from the resumed workflow",
           event_lines(events(controlled / "recovery-workflow.jsonl"))[-9:]),
+    slide("Completed overnight watch", "Sampled process presence from the published log", [
+        f"Observed: {summary['observedElapsedMs'] / 3600000:.2f} hours",
+        f"Start UTC: {summary['firstPresentAt'][:19]}",
+        f"Last present UTC: {summary['lastPresentAt'][:19]}",
+        f"Completed cycles: {summary['completedCycles']}",
+        f"Failed cycles: {summary['failedCycles']}",
+        f"Largest sample gap: {summary['maxHeartbeatGapMs'] / 1000:.2f} seconds",
+        "Process presence is sampled once per minute."
+    ]),
+    slide("Morning report", "Recorded outcomes from the completed watch", [
+        line.removeprefix("- ") for line in report if line.startswith("- ")][:8]),
+    slide("Quality gate", "Review the independent CI result before merging", [
+        "Local checks passed in 12 cycles.",
+        "Sonar was disabled in the 12 local cycles.",
+        "No watch changes were marked merge eligible.",
+        "Main and pull request gates run separately in CI.",
+        "See the repository for current gate status.",
+        "This video replays saved evidence,",
+        "and does not record the live Tirion interface."
+    ]),
 ]
 capture.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix="nightshift-video-") as temp:
@@ -72,5 +95,5 @@ with tempfile.TemporaryDirectory(prefix="nightshift-video-") as temp:
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat",
                     "-safe", "0", "-i", str(manifest), "-vf", "fps=24,format=yuv420p",
                     "-c:v", "libx264", "-movflags", "+faststart",
-                    str(capture / "nightshift-evidence-replay.mp4")], check=True)
-print(capture / "nightshift-evidence-replay.mp4")
+                    str(capture / "nightshift-handover-replay.mp4")], check=True)
+print(capture / "nightshift-handover-replay.mp4")
