@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { publishWatch } from './publish-watch.mjs';
+import { finalizeWatch } from './finalize-watch.mjs';
 
 const gapLimit = 180_000;
 const validId = id => /^watch-[a-zA-Z0-9._-]+$/.test(id ?? '');
@@ -107,6 +108,15 @@ export async function supervise(initialId) {
     if (!sameProcess) {
       let final;
       try { final = await readJson(resolve(folder, 'finalization.json')); } catch { /* Finalizer may still be writing. */ }
+      if (!final && ['completed', 'completed with errors'].includes(status?.status)) {
+        // Recover if the separate finalizer exited before its input files appeared.
+        try {
+          await finalizeWatch(folder);
+          final = await readJson(resolve(folder, 'finalization.json'));
+        } catch (error) {
+          if (error.code !== 'ENOENT') await emit('finalization.failed', { watchId: state.watchId });
+        }
+      }
       if (final?.state === 'evidence ready') {
         if (process.env.NIGHTSHIFT_PUBLISH_REPOSITORY) {
           try {
