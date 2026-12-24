@@ -1,59 +1,63 @@
 # Cross-assistant handoff
 
-This is the shared handoff for GPT/Codex and Claude Pro. Both assistants work in the same repository. Read this file before taking over; update it at the end of a substantial session.
+This repository is shared by GPT/Codex and Claude Code. Read `AGENTS.md`, `PARALLEL_WORK.md`, and this file before taking over.
 
-## Product direction
+## Product
 
-- **Track:** Tech debt night crew.
-- **Product:** Nightshift Janitor, a free-first maintenance control plane for safe overnight fixes.
-- **USP:** Bounded autonomy plus an evidence ledger. Every change has an issue, policy decision, Tirion-produced diff, checks, Sonar gate result, and recovery trail.
-- **Merge rule:** No merge unless SonarQube passes and the human reviews. The app never auto-merges.
-- **Free-first rule:** No new metered API/services. Default to local models where capable; disclose exact model, license, and data path. Existing Claude/GPT plans are optional and never silently used.
+- Track: tech debt night crew.
+- Product: Nightshift Janitor, a bounded overnight dependency and code quality maintenance crew.
+- USP: a deterministic risk budget and evidence ledger. Every proposed change should have source evidence, policy decision, Tirion output, actual checks, Sonar status, and recovery history.
+- Merge rule: a computed Sonar pass is required, then a human reviews and merges. The product never auto-merges.
+- Cost rule: no new paid APIs or services. Omega uses Claude Code Pro sign-in; Tirion is intended to use ChatGPT subscription sign-in. Plan limits apply.
 
-## Current state
+## Current external state
 
-- Tirion CLI/Desktop installed locally (v0.7.0.1003). `tirion doctor` reports OpenAI is not configured yet.
-- Omega CLI installed (1.9.0); project packages `@future-agi/omega-core`, `omega-sdk`, and `omega-memory` 1.9.0 installed.
-- Ollama installed and serving on loopback; `qwen2.5-coder:1.5b` (Apache-2.0, 986 MB) downloaded. Omega `runAgent` local smoke call returned `OK` (local model returned the short form of the requested string).
-- Tirion offline/local connectivity check passed at `http://localhost:11434/api` with a 16k context. A read-only review took 51s and returned irrelevant content. Do not use this 1.5B model for code edits; it is only a plumbing demonstration. Use the user's existing GPT Plus/Claude Pro subscription when authenticated, or choose a better local model only if available RAM supports it.
-- Homebrew Node 22.23.2 is available at `/opt/homebrew/opt/node@22/bin`; `.nvmrc` requests it. The shell default may still select another Node version.
-- Tirion's ChatGPT subscription sign-in was started, then canceled before provider/model settings were saved. No credential was stored. For subscription-backed work, the owner can run `tirion auth login --setup`, choose ChatGPT sign-in, and personally review the OAuth consent step.
-- No paid key or subscription credential was added. `.env` is configured for the free local model, and the npm scripts load it.
-- No Git repo, GitHub remote, Sonar project, secret, required branch rule, public release, or 6-hour evidence run exists yet.
-- The hackathon closed Dec 23, 2026; this is now a personal project.
+- Public repo: `https://github.com/nush1729/NightShift`, main commit currently on GitHub is `7153925 Build Nightshift Janitor project`.
+- SonarQube Cloud organization: `nush1729`; project key: `nush1729_NightShift`; project URL: `https://sonarcloud.io/summary/overall?id=nush1729_NightShift&branch=main`.
+- Sonar imported and analyzed main, but the dashboard currently says **Quality gate: Not computed**. Do not claim a pass.
+- Claude Code CLI updated to 2.1.358. Omega `1.9.0` confirms `claude-code` signed in with the Claude Pro plan. No Anthropic API token was created.
+- Tirion `0.7.0.1003` is installed and signed in to ChatGPT Plus with profile `chatgpt`, model GPT-6.3 Astra at high reasoning, and Workspace access. A read-only Tirion prompt returned `READY` with no tool calls. Tirion prints API-equivalent usage in its session summary; do not interpret that estimate as an API key or claim unlimited use.
+- No Sonar token is stored as a GitHub Actions secret; no required branch status rule is confirmed.
+- No real shift, six-hour log, pull-the-plug recording, or demo video exists. The hackathon deadline was Dec 23, 2026. WeMakeDevs has announced late submissions are open, but eligibility for judging/prizes is unconfirmed.
 
-## Implemented files
+## Work in progress in the main worktree
 
-- `src/workflow.mjs`: Omega scout/reviewer handoffs, npm audit/outdated inspection, Tirion prompt, check execution, checkpoints.
+Uncommitted changes route Omega Scout and Reviewer calls through `omega code-worker chat --provider claude-code`, switch `.env.example` away from the weak local model, update README/architecture, and add `CLAUDE_TASK.md`, `PARALLEL_WORK.md`, and `SUBMISSION_DRAFT.md`. Review these changes before committing.
+
+## Current implementation
+
+- `src/workflow.mjs`: Omega Scout/Reviewer, repository inspection, Tirion prompt, verification, checkpoint orchestration.
 - `src/policy.mjs`: deterministic risk cards and candidate caps.
 - `src/state.mjs`: atomic JSON checkpoints and resumable stages.
-- `src/report.mjs`: evidence-based morning report with risk summary.
-- `.github/workflows/quality-gate.yml`: GitHub check that runs local check and waits for SonarQube gate.
-- `README.md`, `ARCHITECTURE.md`, `PRODUCT_RESEARCH.md`, `DECISIONS.md`, this handoff, and `AGENTS.md`.
+- `src/report.mjs`: evidence-based morning report.
+- `.github/workflows/quality-gate.yml`: GitHub workflow that runs local checks and waits for SonarQube Cloud; it needs `SONAR_TOKEN` configured before it can pass.
+- `CLAUDE.md` and `CLAUDE_TASK.md`: Claude operating instructions and bounded runtime-hardening assignment.
+- `PARALLEL_WORK.md`: lane ownership and worktree integration steps.
+- `SUBMISSION_DRAFT.md`: honest form answers and missing evidence checklist.
 
-## Checks completed
+## Parallel lane plan
 
-- `npm install` succeeded; npm audit reported 0 vulnerabilities for the project dependencies.
-- `npm run check` and direct `node --check` passed with Node 22.23.2.
-- `omega --version` → 1.9.0; `tirion --version` → 0.7.0.1003.
-- No full shift was run because Tirion's local model is not reliable for code work, and this workspace is not yet a Git repository.
+- GPT/Codex owns provider auth, Sonar/GitHub setup, README/architecture/handoff/submission docs in the main worktree.
+- Claude owns `src/**` and new `test/**` only in sibling worktree `../nighshift-claude`, branch `claude/runtime-hardening`.
+- Do not run both assistants in the same checkout. Integrate Claude's branch only after reviewing its diff.
 
-## Next work, in order
+## Checks already completed
 
-1. Finish free model strategy: inspect hardware and exact licenses; optionally install Ollama and a small permissively licensed local coder model. Do not use the Qwen 3B size without reading its different license. Document quality limitations at 8 GB RAM.
-2. Add worktree isolation and patch receipt (`change-receipt.json`) with a clear schema.
-3. Implement fail-closed local Sonar gate polling, or explicitly mark local run “not merge eligible” when project setup is missing.
-4. Add one sample fixture run using deterministic fake inspection input only; clearly label it as a fixture, not real evidence.
-5. Use Tirion to review and edit the project after its owner completes subscription sign-in or local model setup.
-6. Ask the owner for GitHub/Sonar account steps only when ready; require GitHub branch protection to require `SonarQube quality gate`.
-7. Run the real workflow against a disposable sample repo before any personal repository.
+- Package install completed; npm audit showed zero vulnerabilities at that time.
+- Earlier `npm run check` passed before the current workflow/provider change. Re-run after current integration changes; do not describe it as current validation until then.
+- Omega local-model smoke call once returned `OK`, but the small Qwen 1.5B model produced irrelevant review text. It is not recommended for reasoning.
 
-## Suggested prompts
+## Next actions
 
-### Claude review
+1. Commit current main-worktree changes, then create the dedicated Claude worktree as described in `PARALLEL_WORK.md`.
+2. Run Claude's bounded runtime task via Omega on that separate worktree; review and integrate its result.
+4. Set up the Sonar project token in GitHub Actions secrets and the required status check/rule. Never put the token in repo files or logs.
+5. Recheck Sonar until it reports a computed result. Fix genuine findings; do not weaken the gate.
+6. Run actual workflow/recovery evidence and update this file with exact outputs. Keep qualification claims separate from personal-project progress.
+7. Confirm with WeMakeDevs whether late submissions qualify before submitting prize claims.
 
-“Read AGENTS.md, HANDOFF.md, DECISIONS.md, and PRODUCT_RESEARCH.md. Review the current implementation against the safety invariants. Identify concrete bugs or mismatches, prioritize them, and implement the highest-priority local changes. Keep all agent edits routed through Tirion in runtime workflow, keep the Sonar gate fail-closed, and do not add paid services. Update HANDOFF.md with checks and remaining blockers.”
+## Context for Claude and GPT/Codex
 
-### GPT/Codex continuation
+Claude prompt: read `CLAUDE.md` and `CLAUDE_TASK.md`, then follow the dedicated-worktree instructions.
 
-“Read AGENTS.md and HANDOFF.md first. Continue the next unfinished item. Keep the same free-first and human-merge-only rules. Avoid redoing work recorded as complete. Update the handoff when done.”
+GPT/Codex prompt: read `AGENTS.md`, `PARALLEL_WORK.md`, and this file; continue the next incomplete main-worktree item without editing Claude-owned source files.

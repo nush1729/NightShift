@@ -9,10 +9,10 @@ Nightshift Janitor performs a cautious overnight dependency and quality review. 
 | Component | Responsibility | Durable output |
 |---|---|---|
 | CLI (`src/cli.mjs`) | Start one shift, long watch mode, or render an existing report | Process arguments and exit status |
-| Omega Night Scout | Prioritize inspection evidence and identify safe versus human-only work | Scout triage in checkpoint |
+| Omega Night Scout (Omega code-worker, Claude plan via Claude Code) | Prioritize inspection evidence and identify safe versus human-only work | Scout triage in checkpoint |
 | Repository inspector (`workflow.mjs`) | Collect npm outdated, npm audit, Git status, optional SonarScanner output | Raw inspection evidence |
 | Tirion worker | Receive a constrained prompt, implement only justified changes, run existing checks | Captured stdout/stderr and target working tree diff |
-| Omega Night Reviewer | Explain evidence and verification without inferring success | Reviewer handover in checkpoint |
+| Omega Night Reviewer (Omega code-worker, Claude plan via Claude Code) | Explain evidence and verification without inferring success | Reviewer handover in checkpoint |
 | Checkpoint store (`state.mjs`) | Atomically persist stage status and outputs before/after work | `runs/<id>/checkpoint.json` |
 | Event log | Append timestamped workflow events | `runs/<id>/events.jsonl` |
 | Report renderer (`report.mjs`) | Produce an honest morning handover from recorded state | `runs/<id>/morning-report.md` |
@@ -60,7 +60,7 @@ Each stage uses `once()`: before execution it writes `running`; after a successf
 | Variable | Purpose |
 |---|---|
 | `WORKSPACE` | Repository inspected and modified by Tirion |
-| `OMEGA_MODEL` | Omega provider/model identifier |
+| `OMEGA_BIN`, `OMEGA_AGENT_PROVIDER` | Omega CLI command and subscription-backed `claude-code` worker |
 | `TIRION_BIN` | Tirion executable path or command name |
 | `SONAR_ENABLED` | Enable SonarScanner calls when `true` |
 | `SONAR_TOKEN`, `SONAR_HOST_URL`, `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY` | SonarQube Cloud configuration |

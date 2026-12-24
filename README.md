@@ -10,7 +10,8 @@ Dependency drift and security advisories return every week, and unattended depen
 
 - Node.js **22.18 or later** (Omega requirement)
 - Tirion CLI installed and authenticated with your chosen model
-- An Omega supported model provider configured; set `OMEGA_MODEL` to `vendor:model`
+- Omega CLI authenticated to Claude Code with your Claude plan
+- Tirion authenticated to the ChatGPT plan
 - A Git repository as the target workspace, with npm scripts for useful checks
 - Optional: SonarQube Cloud project and `sonar-scanner`
 
@@ -23,20 +24,30 @@ npm install
 cp .env.example .env # then replace /Users/your-name with your account path
 ```
 
-The `npm` commands load `.env`. Omega requires a model provider for agent reasoning, but it does not require a code-specialized model. The free-first default is `OMEGA_MODEL=ollama:qwen2.5-coder:1.5b`; keep Ollama running locally. `OLLAMA_NUM_CTX=16384` gives Tirion room for its tool instructions while keeping memory use below a 32k context. This small model is intended for triage and handover, not unsupervised complex repairs. Tirion is intentionally a separate installation: set `TIRION_BIN` if its executable is not named `tirion` or is not on `PATH`.
+The `npm` commands load `.env`. This project routes Omega's read-only Scout and Reviewer calls through `omega code-worker chat --provider claude-code`, which uses your existing Claude Code subscription sign-in. Tirion is the separate implementation worker and uses your ChatGPT subscription sign-in. Neither app receives a paid API key. Plan limits still apply. The tested 1.5B local model produced irrelevant review text, so Ollama is not the recommended reasoning path.
+
+Authenticate the two subscription-backed tools:
+
+```sh
+claude auth login             # sign in with the Claude plan
+omega login --reuse           # Omega reuses Claude Code's local sign-in
+omega auth status             # confirm the local Claude provider state
+tirion auth login --setup   # choose OpenAI → ChatGPT sign-in, then GPT-6.3 Astra
+tirion auth status            # confirm Tirion saved the ChatGPT profile
+```
+
+Review each service's sign-in prompt and plan limits. Do not create an Anthropic or OpenAI API key for this setup.
 
 The current workspace is this project itself. To scan another repository, set `WORKSPACE=/absolute/path/to/repo`. The target must be one you are authorized to modify. The worker does not create a branch or save a commit; inspect `git diff` before accepting its changes.
 
 ## Run
 
 ```sh
-ollama serve # leave running in another terminal; then:
-ollama run qwen2.5-coder:1.5b
 npm run check
 npm run nightshift
 ```
 
-Each invocation performs one shift: inspect `npm outdated`, `npm audit`, and Git status; ask the Omega Night Scout to triage evidence; hand findings to Tirion; run the target's `test` script (or `check` script if no test script exists); and ask the Omega Night Reviewer to write a candid handover. SonarScanner is optional and runs only when `SONAR_ENABLED=true`.
+Each invocation performs one shift: inspect `npm outdated`, `npm audit`, and Git status; ask the Omega Night Scout (Claude plan via Omega) to triage evidence; hand findings to Tirion (ChatGPT plan) for implementation; run the target's `test` script (or `check` script if no test script exists); and ask the Omega Night Reviewer to write a candid handover. Local SonarScanner is optional and runs only when `SONAR_ENABLED=true`.
 
 Every code change goes through Tirion. A failed local check or SonarQube gate blocks the run from being marked verified. The included GitHub Actions workflow waits for the SonarQube Cloud gate. In GitHub repository settings, make the `SonarQube quality gate` check required on the default branch and disallow bypasses; the workflow cannot enforce repository branch protection by itself.
 
@@ -68,10 +79,11 @@ Record the actual Tirion session and SonarQube project link in your submission m
 
 ## Merge gate setup
 
-1. Create a SonarQube Cloud project and add GitHub repository variables `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY` and secret `SONAR_TOKEN`.
-2. Enable the included `SonarQube quality gate` workflow.
-3. In GitHub branch protection or rulesets, require the `SonarQube quality gate` status check before merge and turn off bypass exceptions.
-4. This app does not merge PRs automatically, even when the gate passes.
+1. The public project is connected to SonarQube Cloud as `nush1729_NightShift` under organization `nush1729`.
+2. Add the Sonar project token as the GitHub Actions secret `SONAR_TOKEN`. Keep it out of `.env`, commits, chat, and logs. The checked-in `.env.example` already has the public organization and project key.
+3. Enable the included `SonarQube quality gate` workflow and wait for an actual analysis result. Sonar currently shows `Quality gate: Not computed`; that is not a pass.
+4. In GitHub branch protection or rulesets, require the `SonarQube quality gate` check before merge and turn off bypass exceptions.
+5. This app does not merge PRs automatically, even when the gate passes.
 
 ## Demo outline (under 3 minutes)
 
@@ -82,7 +94,7 @@ Record the actual Tirion session and SonarQube project link in your submission m
 
 ## Hackathon status
 
-The linked Night Shift page lists the event as Dec 17–23, 2026. This project scaffold does not register a participant, connect a GitHub repository to SonarQube Cloud, submit a project, or create real run evidence. Those need the participant's accounts and the event submission portal.
+The published hackathon deadline was Dec 23, 2026. WeMakeDevs later announced late submissions are open, but judging and prize eligibility for late entries have not been confirmed. This is a personal project in progress. Omega is signed in with Claude Pro and Tirion with ChatGPT Plus. SonarQube Cloud imported and analyzed `main`; the dashboard showed `Quality gate: Not computed`. No Sonar pass, required GitHub branch rule, six-hour run, crash-recovery demo, or overnight evidence is claimed.
 
 ## Other tools
 

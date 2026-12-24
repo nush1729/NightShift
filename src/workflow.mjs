@@ -1,12 +1,12 @@
 import { spawn } from 'node:child_process';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { runAgent } from '@future-agi/omega-core';
 import { loadState, once, saveState } from './state.mjs';
 import { writeReport } from './report.mjs';
 import { applyPolicy, buildDecisionCards } from './policy.mjs';
 
-const model = process.env.OMEGA_MODEL;
+const omegaBin = process.env.OMEGA_BIN ?? 'omega';
+const omegaProvider = process.env.OMEGA_AGENT_PROVIDER ?? 'claude-code';
 let runId;
 let runDir;
 let checkpointPath;
@@ -41,9 +41,15 @@ function command(bin, args, cwd = workspace, timeoutMs = 15 * 60_000) {
 }
 
 async function agent(name, instructions, objective) {
-  if (!model) throw new Error('Set OMEGA_MODEL to vendor:model (and configure that provider) before running agents.');
-  const result = await runAgent({ name, instructions, model }, objective);
-  return result.content;
+  if (omegaProvider !== 'claude-code') {
+    throw new Error(`Unsupported OMEGA_AGENT_PROVIDER=${omegaProvider}; this subscription-backed build uses claude-code.`);
+  }
+  const task = `${name}\n\nRole instructions:\n${instructions}\n\nObjective and evidence:\n${objective}`;
+  const result = await command(omegaBin, [
+    'code-worker', 'chat', '--provider', 'claude-code', '--sandbox-root', workspace,
+    '--permission-mode', 'plan', '--task', task, '--json'
+  ], workspace, 20 * 60_000);
+  return result.stdout;
 }
 
 async function inspectRepository() {
