@@ -8,7 +8,8 @@
     "nightshift": "node --env-file-if-exists=.env src/cli.mjs run",
     "watch": "node --env-file-if-exists=.env src/cli.mjs watch",
     "report": "node --env-file-if-exists=.env src/cli.mjs report",
-    "check": "node --check src/cli.mjs && node --check src/workflow.mjs && node --check src/state.mjs && node --check src/report.mjs"
+    "check": "node --check src/cli.mjs && node --check src/workflow.mjs && node --check src/state.mjs && node --check src/report.mjs && node --check src/policy.mjs && node --check src/evidence.mjs && node --check src/git.mjs && node --check src/receipt.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.8.2",

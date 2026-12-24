@@ -17,6 +17,9 @@ Nightshift Janitor performs a cautious overnight dependency and quality review. 
 | Event log | Append timestamped workflow events | `runs/<id>/events.jsonl` |
 | Report renderer (`report.mjs`) | Produce an honest morning handover from recorded state | `runs/<id>/morning-report.md` |
 | Policy engine (`policy.mjs`) | Convert advisories and outdated packages into risk scored cards; cap automatic work | Candidates and held queue in checkpoint |
+| Evidence parser (`evidence.mjs`) | Reject unusable npm inspection output and require a computed Sonar pass | Explicit source and gate statuses |
+| Git evidence (`git.mjs`) | Snapshot workspace trees without touching its real Git index; compare before/after files | Tree IDs and patch basis |
+| Change receipt (`receipt.mjs`) | Derive merge eligibility from recorded patch, checks, gate, and current tree | `runs/<id>/change-receipt.json` |
 | GitHub quality gate workflow | Run local checks and wait for SonarQube Cloud on each pull request | Required status when repository rules enforce it |
 
 ## Workflow
@@ -38,7 +41,7 @@ flowchart TD
   F -. failure .-> K[Persist failure and report attention item]
 ```
 
-Each stage uses `once()`: before execution it writes `running`; after a successful result it atomically writes `done` and the output. A restart skips `done` stages. A failed stage is retried on the next run. This prevents completed agent calls from being repeated after a process restart. A crash during an external command can still leave a partial working tree change; the operator should inspect `git diff` before resuming and Tirion must not commit or publish changes.
+Each stage uses `once()`: before execution it writes `running`; after a successful result it atomically writes `done` and the output. A restart skips `done` stages. A failed stage is retried on the next run. The Tirion baseline is saved before the first attempt and reused on retry, so partial changes are captured in a patch and checked against policy. Interrupted stages are listed in the report. A child Tirion process may outlive a killed parent; inspect `git diff` before resuming and stop any leftover worker before restarting.
 
 ## Data and trust model
 
@@ -47,6 +50,9 @@ Each stage uses `once()`: before execution it writes `running`; after a successf
 - Omega model output is treated as an explanation and task direction, not proof.
 - Tirion receives findings, not authority to merge or deploy. It is explicitly asked to avoid broad upgrades and unrelated edits.
 - Local command output and SonarQube gate status are reported separately. Scanner exit code alone does not establish that the remote quality gate passed.
+- An inspection source that fails or returns malformed output blocks triage rather than being treated as no findings.
+- Tirion receives only approved candidates. Afterward, the actual manifest, lockfile and scripts are checked against policy; the recorded tree must remain unchanged through verification.
+- A merge receipt is eligible only when inspection, Tirion, local checks, a computed Sonar pass, policy validation, and tree consistency all pass. Human review and merge remain required.
 - The policy engine permits at most three low risk candidates by default (score 16 or lower). Major version updates and higher severity security items remain visible for human judgment. Operators can lower the limits with `MAX_AUTOMATIC_RISK` and `MAX_AUTOMATIC_CHANGES`.
 - SonarQube Cloud must return a passing quality gate before a change is eligible to merge. GitHub Actions waits for the gate; repository branch rules must require its status and disable bypasses. Nightshift itself never merges.
 - The checkpoint contains inspection results and agent text. Treat it as potentially sensitive when the target repository contains private dependency or issue details.
@@ -74,7 +80,7 @@ Each stage uses `once()`: before execution it writes `running`; after a successf
 2. Add an Omega durable workflow primitive when the integration is validated; the current explicit disk checkpoint is the fallback boundary and should be demonstrated by process restart.
 3. Add an allowlist for target commands and repository paths, plus a clean-worktree requirement before enabling automated edits.
 4. Run inspection and remediation on an isolated Git worktree, then export a patch for review.
-5. Add quality-gate polling using the SonarQube Cloud API; current scanner output is linked to the project but the markdown report does not poll final gate state.
+5. Verify the SonarQube Cloud CI-based analysis workflow and require its check in a `main` branch rule.
 6. Add a real six-hour unattended run, verified by timestamps, and connect the project to a SonarQube Cloud quality gate before claiming hackathon qualification.
 
 The event page's challenge also requires actual Tirion authoring, a public GitHub repository, SonarQube Cloud gate pass, a six-hour run, a pull-the-plug demo, and feedback submission. These are external evidence requirements, not things a local scaffold can truthfully assert.

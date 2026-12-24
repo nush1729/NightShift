@@ -44,6 +44,7 @@ The current workspace is this project itself. To scan another repository, set `W
 
 ```sh
 npm run check
+npm test
 npm run nightshift
 ```
 
@@ -81,7 +82,7 @@ Record the actual Tirion session and SonarQube project link in your submission m
 
 1. The public project is connected to SonarQube Cloud as `nush1729_NightShift` under organization `nush1729`.
 2. Add the Sonar project token as the GitHub Actions secret `SONAR_TOKEN`. Keep it out of `.env`, commits, chat, and logs. The checked-in `.env.example` already has the public organization and project key.
-3. Enable the included `SonarQube quality gate` workflow and wait for an actual analysis result. Sonar currently shows `Quality gate: Not computed`; that is not a pass.
+3. SonarQube Cloud must use CI-based analysis when the included `SonarQube quality gate` workflow is enabled. Automatic analysis and CI analysis cannot run together. The project was switched to CI-based analysis after GitHub Actions reported that conflict; wait for a successful workflow before claiming the gate passes.
 4. In GitHub branch protection or rulesets, require the `SonarQube quality gate` check before merge and turn off bypass exceptions.
 5. This app does not merge PRs automatically, even when the gate passes.
 
@@ -94,7 +95,7 @@ Record the actual Tirion session and SonarQube project link in your submission m
 
 ## Hackathon status
 
-The published hackathon deadline was Dec 23, 2026. WeMakeDevs later announced late submissions are open, but judging and prize eligibility for late entries have not been confirmed. This is a personal project in progress. Omega is signed in with Claude Pro and Tirion with ChatGPT Plus. SonarQube Cloud imported and analyzed `main`; the dashboard showed `Quality gate: Not computed`. No Sonar pass, required GitHub branch rule, six-hour run, crash-recovery demo, or overnight evidence is claimed.
+The published hackathon deadline was Dec 23, 2026. WeMakeDevs later announced late submissions are open, but judging and prize eligibility for late entries have not been confirmed. This is a personal project in progress. Omega is signed in with Claude Pro and Tirion with ChatGPT Plus. SonarQube Cloud is set to CI-based analysis; the latest observed GitHub workflow failed because Automatic Analysis was also enabled. Automatic Analysis has since been disabled, and a new run is required to establish the gate result. No Sonar pass, required GitHub branch rule, six-hour run, crash-recovery demo, or overnight evidence is claimed.
 
 ## Other tools
 
