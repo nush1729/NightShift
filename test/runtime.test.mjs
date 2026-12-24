@@ -80,6 +80,14 @@ test('records the exact diff and never claims a pass with Sonar disabled', () =>
   const receipt = f.receipt();
   assert.deepEqual(receipt.tirion.diff.files, ['package.json']);
   assert.match(f.read('tirion.patch'), /\+\s+"leftpad": "1\.0\.1"/);
+  const html = f.read('morning-report.html');
+  assert.match(html, /Not eligible to merge/);
+  assert.match(f.read('morning-report.md'), /Changes are left in the working tree for human review \(1 file\(s\)\)/);
+  assert.match(html, /SonarQube quality gate: disabled/);
+  assert.match(html, /Automatic candidates \(1\)[\s\S]*leftpad[\s\S]*Held for human review \(1\)[\s\S]*big/);
+  assert.match(html, /package\.json/);
+  assert.match(html, /npm run test · Exit 0/);
+  assert.ok(html.includes(receipt.tirion.diff.patchSha256));
   assert.equal(receipt.verification.sonar.status, 'disabled');
   assert.equal(receipt.mergeEligible, false);
   assert.doesNotMatch(readFileSync(join(f.root, 'prompts.txt'), 'utf8'), /dependency:big/);
@@ -90,15 +98,41 @@ test('computed pass makes a run eligible; a later edit removes eligibility', () 
   const env = { SONAR_ENABLED: 'true' };
   assert.equal(f.run(env).status, 0);
   assert.equal(f.receipt().mergeEligible, true, f.receipt().blockers.join());
+  const html = f.read('morning-report.html');
+  assert.match(html, /Eligible for human review/);
+  assert.match(html, /Human approval is still required/);
+  assert.match(html, /QUALITY GATE STATUS: PASSED/);
   writeFileSync(join(f.repo, 'later.txt'), 'unverified');
+  // Re-rendering shows the original receipt, not a fresh workspace comparison.
+  const stdout = execFileSync(process.execPath, [cli, 'report', 'r'], { cwd: f.root, encoding: 'utf8' });
+  assert.match(stdout, /Merge eligible:\*\* yes, pending human review/);
+  assert.equal(f.read('morning-report.html'), html);
   assert.equal(f.run(env).status, 0);
   assert.equal(f.receipt().mergeEligible, false);
+  assert.match(f.read('morning-report.html'), /workspace changed after verification/);
+});
+
+test('a successful scan without a computed gate produces a blocked failure report', () => {
+  const f = fixture({ scanner: "console.log('ANALYSIS SUCCESSFUL')" });
+  assert.notEqual(f.run({ SONAR_ENABLED: 'true' }).status, 0);
+  const html = f.read('morning-report.html');
+  assert.match(html, /Not eligible to merge/);
+  assert.match(html, /stage verify is failed/);
+  assert.match(html, /SonarQube quality gate: not_computed/);
+  assert.match(html, /ANALYSIS SUCCESSFUL/);
+  assert.match(f.read('morning-report.md'), /not_computed/);
 });
 
 test('a failed inspection is reported and Tirion is not called', () => {
   const f = fixture({ audit: { error: { code: 'ENOLOCK', summary: 'no lockfile' } } });
   assert.notEqual(f.run().status, 0);
   assert.match(f.read('morning-report.md'), /ENOLOCK/);
+  const html = f.read('morning-report.html');
+  assert.match(html, /Not eligible to merge/);
+  assert.match(html, /stage inspect is failed/);
+  assert.match(html, /ENOLOCK/);
+  assert.match(html, /No policy decisions recorded/);
+  assert.match(html, /No before\/after diff recorded/);
   assert.equal(f.receipt().mergeEligible, false);
   assert.equal(existsSync(join(f.root, 'prompts.txt')), false);
 });
@@ -107,6 +141,8 @@ test('with no approved candidates Tirion is skipped', () => {
   const f = fixture({ outdated: { big: { current: '1.0.0', latest: '2.0.0' } } });
   assert.equal(f.run().status, 0);
   assert.equal(f.receipt().tirion.invoked, false);
+  assert.match(f.read('morning-report.html'), /Skipped: no policy-approved candidates/);
+  assert.match(f.read('morning-report.md'), /No code changes were made during this run/);
   assert.equal(existsSync(join(f.root, 'prompts.txt')), false);
 });
 
@@ -117,6 +153,7 @@ test('a change to a held package blocks verification', () => {
     fs.writeFileSync('package.json', JSON.stringify(manifest));` });
   assert.notEqual(f.run().status, 0);
   assert.match(f.receipt().blockers.join(), /dependencies\.big changed/);
+  assert.match(f.read('morning-report.html'), /policy violation: dependencies\.big changed/);
   assert.equal(f.receipt().verification.local.status, 'not_run');
 });
 
@@ -135,4 +172,7 @@ test('a killed Tirion stage is retried and keeps the original baseline', () => {
   assert.equal(receipt.tirion.attempts, 2);
   assert.deepEqual(receipt.tirion.diff.files, ['package.json']);
   assert.deepEqual(receipt.interruptions.map(item => item.stage), ['tirion']);
+  const html = f.read('morning-report.html');
+  assert.match(html, /Attempts: 2/);
+  assert.match(html, /Interruptions<\/h3>[\s\S]*tirion[\s\S]*Detected: \d{4}-/);
 });

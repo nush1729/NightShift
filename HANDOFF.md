@@ -11,12 +11,15 @@ Nightshift Janitor is a personal project for the tech-debt night crew track. Ome
 - Public repository: `https://github.com/nush1729/NightShift`
 - SonarQube Cloud project: `https://sonarcloud.io/summary/overall?id=nush1729_NightShift&branch=main`
 - Submission form and stable links: see `SUBMISSION_LINKS.md`.
-- Runtime hardening from `claude/runtime-hardening` has been reviewed and merged into `main` as `b73e829` (merge commit follows).
-- Runtime fixtures: `npm test` has 9 passing cases, including interrupted Tirion retry and computed Sonar pass behavior. `npm run check` passed before integration; rerun both on current main.
+- Runtime hardening from `claude/runtime-hardening` was merged into `main` before the coverage PR.
+- Dashboard branch: `src/dashboard.mjs` and `src/dashboard.css` render offline HTML alongside Markdown on success and failure. `src/report.mjs` and `src/cli.mjs` rebuild both with `npm run report -- <run-id>` from the checkpoint and matching receipt. Replay describes the saved snapshot, never a fresh workspace comparison. Missing, stale or inconsistent evidence blocks eligibility. No changes to risk policy, runtime dependencies or lockfile.
+- `package.json` includes the renderer in syntax checks. `test/dashboard.test.mjs` and `test/runtime.test.mjs` cover hostile text, missing/stale receipts, verification failures, interruption recovery and a fixture pass. `README.md` and `ARCHITECTURE.md` describe output and replay.
+- Local checks on this branch: `npm run check`, `npm test` (14/14), `npm run coverage` (95.7% lines overall, 100% for dashboard and report), and `npm audit --audit-level=moderate` all passed. Checked a temporary blocked fixture in managed Chrome at 1366px and 360px. No real shift was run.
 - GitHub Actions secret `SONAR_TOKEN` and variables `SONAR_ORGANIZATION=nush1729`, `SONAR_PROJECT_KEY=nush1729_NightShift` are configured. Never print or commit the token.
-- The last observed `SonarQube quality gate` run failed because SonarQube Cloud Automatic Analysis conflicted with CI analysis. Automatic Analysis has now been disabled; push the merged changes and verify the fresh workflow run.
-- The `main` branch protection/ruleset has not yet been confirmed. Require the `SonarQube quality gate` status before merging once a successful run exists.
-- Omega is authenticated using Claude Pro via Claude Code; Tirion is configured with ChatGPT subscription sign-in. Plan limits apply.
+- SonarQube Cloud is on CI-based analysis. Main workflow run 7 completed successfully after PR #1; the main quality-gate API reported `OK` with 88.2% new-code coverage.
+- Active ruleset `Protect main with SonarQube` targets `main`, requires PRs, requires the `SonarQube quality gate` check and an up-to-date branch, blocks force pushes/deletion, and has an empty bypass list. Required approval count is 0 because this is a personal repo.
+- PR #1 (`Report test coverage to SonarQube`) merged as `3d8ebe9`; its pull-request Sonar check passed. Coverage instrumentation uses c8 and LCOV; local npm audit currently reports zero vulnerabilities.
+- Omega is authenticated using Claude Pro via Claude Code; Tirion is configured with ChatGPT subscription sign-in and used to implement the report dashboard. Plan limits apply.
 - No genuine six-hour unattended run, video, or pull-the-plug demo has been recorded. Do not claim one.
 
 ## Runtime behavior
@@ -32,8 +35,7 @@ Nightshift Janitor is a personal project for the tech-debt night crew track. Ome
 
 ## Next actions
 
-1. Run `npm run check` and `npm test` after the merged changes.
-2. Push the merge and inspect the newest GitHub Actions `SonarQube quality gate` run.
-3. If it passes, set a `main` branch rule requiring that exact check; verify the rule is active.
-4. Resolve any real Sonar findings without weakening the gate.
-5. Keep demo, run evidence, submission answers, and morning report honest and update the stable pages when genuine assets exist.
+1. Review Tirion's dashboard feature on `feature/morning-report-dashboard`; local `npm run check`, `npm test`, `npm run coverage`, and `npm audit --audit-level=moderate` already pass.
+2. Push the feature through a PR and wait for the required Sonar gate before merging.
+3. Update `MORNING_REPORT.md` with a real generated run report only after an actual run.
+4. Record a demo and a genuine six-hour unattended run only if WeMakeDevs confirms late evidence can qualify; do not invent event evidence.
