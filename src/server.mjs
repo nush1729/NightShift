@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { readRuns, readWatches, renderConsole } from './console.mjs';
+import { readRuns, readWatches, readSupervisor, renderConsole } from './console.mjs';
 
 // Read-only, loopback-only console. Never serve arbitrary paths or raw logs.
 export function createConsoleServer(directory) {
@@ -16,9 +16,9 @@ export function createConsoleServer(directory) {
     try {
       const path = new URL(request.url, 'http://localhost').pathname;
       if (path === '/') {
-        const [runs, watches] = await Promise.all([readRuns(directory), readWatches(directory)]);
+        const [runs, watches, supervisor] = await Promise.all([readRuns(directory), readWatches(directory), readSupervisor(directory)]);
         response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        return response.end(renderConsole(runs, { live: true, watches }));
+        return response.end(renderConsole(runs, { live: true, watches, supervisor }));
       }
       const match = /^\/([a-zA-Z0-9][a-zA-Z0-9._-]*)\/morning-report\.html$/.exec(path);
       if (!match) return fail(404, 'Report not found');

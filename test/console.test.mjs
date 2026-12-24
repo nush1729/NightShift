@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readWatches, renderConsole, writeConsole } from '../src/console.mjs';
+import { readSupervisor, readWatches, renderConsole, writeConsole } from '../src/console.mjs';
 
 test('console indexes saved reports and rejects unsafe paths', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'nightshift-console-'));
@@ -35,4 +35,19 @@ test('watch display distinguishes a present process from an invalid or stopped r
   assert.equal(watches.find(w => w.id === 'watch-live').percent, 50);
   assert.equal(watches.find(w => w.id === 'watch-stopped').state, 'stopped');
   assert.match(renderConsole([], { live: true, watches }), /Watch sessions/);
+});
+
+test('console displays only selected supervisor fields', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'nightshift-supervisor-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const folder = join(dir, 'supervisor-nightshift');
+  await mkdir(folder);
+  const at = '2026-01-01T00:00:00Z';
+  await writeFile(join(folder, 'supervisor-status.json'), JSON.stringify({ state: 'monitoring', updatedAt: at, identity: 'private' }));
+  await writeFile(join(folder, 'events.jsonl'), JSON.stringify({ at, event: 'supervisor.heartbeat', secret: 'private' }));
+  const supervisor = await readSupervisor(dir, Date.parse(at));
+  const html = renderConsole([], { supervisor });
+  assert.equal(supervisor.fresh, true);
+  assert.match(html, /Supervisor activity/);
+  assert.doesNotMatch(html, /private/);
 });

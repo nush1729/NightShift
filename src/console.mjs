@@ -9,7 +9,7 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
 })[c]);
 
 // Only link to generated reports in direct child directories of runs/.
-export function renderConsole(runs, { live = false, watches = [] } = {}) {
+export function renderConsole(runs, { live = false, watches = [], supervisor = null } = {}) {
   runs = runs.filter(run => typeof run.id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(run.id));
   const completed = runs.filter(run => run.status === 'completed').length;
   const active = runs.filter(run => run.status === 'running').length;
@@ -36,9 +36,33 @@ export function renderConsole(runs, { live = false, watches = [] } = {}) {
   <main><section class="verdict"><div class="sky"><div><p class="label"><span class="signal" aria-hidden="true"></span> Archive overview</p><h2>Morning handovers</h2><p>Review recorded shifts and their evidence.</p></div>${dawn}</div>
   <dl class="metrics">${[['Records', runs.length], ['Completed', completed], ['Open checkpoints', active], ['Needs attention', attention]].map(([label, count]) => `<div><dt>${label}</dt><dd>${count}</dd></div>`).join('')}</dl></section>
   ${watchCards.length ? `<section><div class="section-heading"><div><p class="eyebrow">Unattended work</p><h2>Watch sessions</h2></div></div><div class="run-grid">${watchCards.join('')}</div></section>` : ''}
+  ${supervisor ? `<section><div class="section-heading"><div><p class="eyebrow">Automatic recovery</p><h2>Supervisor activity</h2></div><span class="badge ${supervisor.fresh ? 'good' : 'bad'}">${supervisor.fresh ? 'Updating' : 'Stale'}</span></div>
+    <p class="hint">${escape(supervisor.state)} · ${Number.isSafeInteger(supervisor.restarts) ? supervisor.restarts : 0} restarts · Updated ${escape(supervisor.updatedAt)}</p>
+    <ol class="activity-list">${supervisor.events.map(event => `<li><strong>${escape(event.event)}</strong><span class="hint">${escape(event.at)}${event.watchId ? ` · ${escape(event.watchId)}` : ''}</span></li>`).join('')}</ol></section>` : ''}
   <section><div class="section-heading"><div><p class="eyebrow">Report archive</p><h2>Recent shifts</h2></div><span class="section-note">${runs.length} records</span></div>
   <div class="run-grid">${rows.join('') || '<p>No saved reports yet. Run a shift to create one.</p>'}</div></section></main>
   <footer>Saved evidence only · Open a report for its verification and merge eligibility.${live ? ' Refreshes every 20 seconds; open checkpoints may belong to stopped processes.' : ''}</footer></body></html>`;
+}
+
+export async function readSupervisor(directory, now = Date.now()) {
+  try {
+    const folder = join(directory, 'supervisor-nightshift');
+    const [status, log] = await Promise.all([
+      readFile(join(folder, 'supervisor-status.json'), 'utf8'), readFile(join(folder, 'events.jsonl'), 'utf8')
+    ]);
+    const data = JSON.parse(status);
+    const events = log.trim().split('\n').slice(-8).flatMap(line => {
+      try {
+        const event = JSON.parse(line);
+        return [{ at: event.at, event: event.event, watchId: event.watchId }];
+      } catch { return []; }
+    }).reverse();
+    return { state: data.state, restarts: data.restarts, updatedAt: data.updatedAt,
+      fresh: Number.isFinite(Date.parse(data.updatedAt)) && now - Date.parse(data.updatedAt) < 180000, events };
+  } catch (error) {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
+    throw error;
+  }
 }
 
 export async function readWatches(directory, now = Date.now()) {
