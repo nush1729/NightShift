@@ -3,6 +3,7 @@ import { appendFile, mkdir, open, readFile, rename, unlink, writeFile } from 'no
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { publishWatch } from './publish-watch.mjs';
 
 const gapLimit = 180_000;
 const validId = id => /^watch-[a-zA-Z0-9._-]+$/.test(id ?? '');
@@ -107,6 +108,20 @@ export async function supervise(initialId) {
       let final;
       try { final = await readJson(resolve(folder, 'finalization.json')); } catch { /* Finalizer may still be writing. */ }
       if (final?.state === 'evidence ready') {
+        if (process.env.NIGHTSHIFT_PUBLISH_REPOSITORY) {
+          try {
+            const publication = await publishWatch(state.watchId, process.env.NIGHTSHIFT_PUBLISH_REPOSITORY);
+            state.publicationUrl = publication.url;
+            await emit('publication.created', { watchId: state.watchId, url: publication.url });
+          } catch {
+            state.state = 'publication pending';
+            state.updatedAt = new Date().toISOString();
+            await atomicJson(statusPath, state);
+            await emit('publication.failed', { watchId: state.watchId });
+            await delay(300_000);
+            continue;
+          }
+        }
         state.state = 'complete';
         await emit('supervisor.completed', { watchId: state.watchId });
         await atomicJson(statusPath, state);
