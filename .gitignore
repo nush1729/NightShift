@@ -4,5 +4,6 @@ runs/*
 !runs/evidence-controlled-20261224/
 !runs/evidence-controlled-20261224/**
 node_modules/
+__pycache__/
 coverage/
 *.log
