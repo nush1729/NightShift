@@ -77,6 +77,8 @@ Watch sessions save their start, planned end and cycle counts in `runs/watch-*/w
 
 For a watch launched with its output redirected to `console.log` in that directory, run `node scripts/export-watch-evidence.mjs watch-<id>` after it stops. The exporter requires six hours of sampled process presence, removes raw output and writes a public log and summary. Review the cycle receipts for gate results before publishing.
 
+To finalize automatically, start `node scripts/finalize-watch.mjs watch-<id>` alongside the observer. It waits for the observer to record the stopped process, then writes `finalization.json` and exports evidence only if the checks pass. A timeout or incomplete run is recorded locally. Review the exported files before publishing.
+
 See the [live console snapshot](runs/evidence-controlled-20261224/live-watch.jpg) and [evidence replay](runs/evidence-controlled-20261224/nightshift-evidence-replay.mp4). The replay uses saved screenshots and actual event logs; a live Tirion interface recording is still needed for the hackathon demo.
 
 `npm run report -- <run-id>` rebuilds both files and prints Markdown from `checkpoint.json` and `change-receipt.json`. It does not restart workers, rerun checks or inspect the current workspace. Eligibility describes the saved snapshot; a missing or inconsistent receipt blocks eligibility. Review the current diff before approving anything. Reports can contain private paths and command output; review them before sharing screenshots or files.
