@@ -7,9 +7,14 @@ import { buildWatchEvidence } from './export-watch-evidence.mjs';
 // Only publishable fields from buildWatchEvidence are written to the public files.
 export async function finalizeWatch(directory) {
   const read = file => readFile(resolve(directory, file), 'utf8');
-  const [statusText, consoleLog, observerLog] = await Promise.all([
-    read('watch-status.json'), read('console.log'), read('observer.jsonl')
-  ]);
+  let inputs;
+  try {
+    inputs = await Promise.all([read('watch-status.json'), read('console.log'), read('observer.jsonl')]);
+  } catch (error) {
+    if (error.code === 'ENOENT') return 'waiting';
+    throw error;
+  }
+  const [statusText, consoleLog, observerLog] = inputs;
   const status = JSON.parse(statusText);
   const samples = observerLog.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   if (samples.at(-1)?.processPresent !== false) return 'waiting';
@@ -30,7 +35,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const id = process.argv[2];
   if (!/^watch-[a-zA-Z0-9._-]+$/.test(id ?? '')) throw new Error('Usage: node scripts/finalize-watch.mjs watch-<id>');
   const directory = resolve('runs', id);
-  const status = JSON.parse(await readFile(resolve(directory, 'watch-status.json'), 'utf8'));
+  let status;
+  for (let attempt = 0; attempt < 120; attempt++) {
+    try {
+      status = JSON.parse(await readFile(resolve(directory, 'watch-status.json'), 'utf8'));
+      break;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      await delay(1000);
+    }
+  }
+  if (!status) throw new Error('Watch status did not appear within two minutes.');
   const deadline = Date.parse(status.plannedEnd) + 10 * 60_000;
   if (!Number.isFinite(deadline)) throw new Error('Invalid planned end.');
   while (true) {
