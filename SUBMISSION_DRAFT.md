@@ -13,23 +13,23 @@ https://github.com/nush1729/NightShift
 **SonarQube Cloud project**  
 https://sonarcloud.io/summary/overall?id=nush1729_NightShift&branch=main
 
-Current observed state: Sonar imported and analyzed `main`, but the dashboard says **Quality gate: Not computed**. Do not describe this as passing until a real computed pass is visible.
+Live status: check the SonarQube Cloud dashboard at the link above. The GitHub Actions quality-gate check and required `main` branch rule must also be confirmed before claiming merge gating is complete.
 
 **Demo video**  
-Not recorded yet. Required asset: public or unlisted YouTube/Loom video, no longer than three minutes, showing Tirion building the project, agents running, and crash recovery.
+Stable project placeholder: https://github.com/nush1729/NightShift/blob/main/DEMO.md . Replace the contents of `DEMO.md` with the final public/unlisted YouTube or Loom URL (3 minutes max) once recorded. This placeholder is not itself a demo video and should not be submitted as video evidence.
 
 **Run log**  
-No qualifying six-hour run log exists yet. Do not link `runs/.gitkeep` or fabricate timestamps. A genuine qualifying run must have happened during the event window; confirm late-submission rules with the organizers.
+Stable project placeholder: https://github.com/nush1729/NightShift/blob/main/runs/README.md . Replace this with a direct link to a genuine timestamped log under `runs/` after a qualifying run. The placeholder is not evidence of six hours of autonomous work.
 
 ## What chore do your agents take care of, and how do they work?
 
 Nightshift Janitor triages routine dependency and code-quality debt in a repository. Omega's Scout inspects `npm outdated`, `npm audit`, and repository state, then applies a deterministic risk budget so only small, low-risk candidates reach Tirion. Tirion is the implementation worker. Omega's Reviewer compares recorded findings and actual verification output, then writes a morning handover with completed work, held items, failures, and follow-up. Atomic checkpoints and timestamped run events are designed to let a restarted process resume completed stages without claiming that interrupted work finished. SonarQube is the independent quality gate; a change is not merge-eligible unless the gate actually passes, and a human owns the merge.
 
-Current implementation status: source and docs are in progress. Omega is signed in through the Claude Pro subscription path. Tirion's ChatGPT plan sign-in is not yet confirmed. Sonar is connected, but its gate is not computed. No unattended run or crash-recovery demonstration is claimed.
+Current implementation status: Omega is signed in through the Claude Pro subscription path, and Tirion has been configured with ChatGPT subscription sign-in. The source routes Omega Scout/Reviewer work through Claude Code and code changes through Tirion. No six-hour unattended run or recorded crash-recovery demonstration is claimed.
 
 ## How far did you take Tirion, Omega and SonarQube?
 
-Omega CLI and its Claude Code Pro worker are installed and authenticated; the source uses Omega's `code-worker --provider claude-code` path for the Scout and Reviewer. Tirion is installed and updated, and the project routes code implementation through its CLI, but ChatGPT plan authentication and an actual Tirion edit are still pending. SonarQube Cloud has imported the public repository and analyzed `main`; the quality gate is not computed yet. The GitHub Actions Sonar token and required branch rule still need setup. This is a truthful status update, not a claim that the qualification checklist is complete.
+Omega CLI and its Claude Code Pro worker are installed and authenticated; Scout and Reviewer use Omega's `code-worker --provider claude-code` path. Tirion is installed and configured for ChatGPT subscription sign-in, and the project routes code implementation through its CLI. SonarQube Cloud is linked above; verify its current main-branch gate and the GitHub Actions check before claiming the gate is passing. No six-hour unattended run or crash-recovery evidence is claimed.
 
 ## Feedback draft
 
