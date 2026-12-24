@@ -1,6 +1,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { dawn } from './dashboard.mjs';
 
 const css = readFileSync(new URL('./dashboard.css', import.meta.url), 'utf8');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -32,7 +33,7 @@ export function renderConsole(runs, { live = false, watches = [] } = {}) {
   <meta name="viewport" content="width=device-width, initial-scale=1"><title>Shift console · Nightshift Janitor</title>
   <style>${css}</style></head><body>
   <header><div><div class="brand"><span aria-hidden="true"></span>Nightshift Janitor</div><h1>Shift console</h1><p class="subtitle">Your saved engineering handovers</p></div></header>
-  <main><section class="verdict"><div class="sky"><div><p class="label"><span class="signal" aria-hidden="true"></span> Archive overview</p><h2>Morning handovers</h2><p>Review recorded shifts and their evidence.</p></div></div>
+  <main><section class="verdict"><div class="sky"><div><p class="label"><span class="signal" aria-hidden="true"></span> Archive overview</p><h2>Morning handovers</h2><p>Review recorded shifts and their evidence.</p></div>${dawn}</div>
   <dl class="metrics">${[['Records', runs.length], ['Completed', completed], ['Open checkpoints', active], ['Needs attention', attention]].map(([label, count]) => `<div><dt>${label}</dt><dd>${count}</dd></div>`).join('')}</dl></section>
   ${watchCards.length ? `<section><div class="section-heading"><div><p class="eyebrow">Unattended work</p><h2>Watch sessions</h2></div></div><div class="run-grid">${watchCards.join('')}</div></section>` : ''}
   <section><div class="section-heading"><div><p class="eyebrow">Report archive</p><h2>Recent shifts</h2></div><span class="section-note">${runs.length} records</span></div>

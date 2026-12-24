@@ -8,4 +8,4 @@ The recovery exercise killed a real process during its Tirion stage and resumed 
 
 The screenshots and silent evidence replay show the report UI, actual patch and recovery timestamps. The replay is assembled from saved evidence; it is not a live recording of Tirion's interface. To regenerate it on macOS, install Pillow and ffmpeg and run `python3 scripts/render-demo.py`.
 
-The Sonar CI job uploads a gate attestation with the analysis ID, checked out revision and hashes of the controlled target files. This is a separate project scan; it does not retroactively turn the local run's disabled gate into a pass.
+The Sonar CI job checks that the recorded patch reverses cleanly against the scanned target, then uploads a gate attestation with the analysis ID, checked out revision, patch hash and hashes of the controlled target files. This is a separate project scan; it does not retroactively turn the local run's disabled gate into a pass.

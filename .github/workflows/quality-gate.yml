@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run coverage
+      - name: Match the recorded Tirion patch to the scanned target
+        run: git apply --reverse --check --directory=examples/controlled-target runs/evidence-controlled-20261224/tirion.patch
       - name: Verify the controlled maintenance target
         run: |
           npm ci --prefix examples/controlled-target --ignore-scripts

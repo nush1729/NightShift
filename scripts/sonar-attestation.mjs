@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // CI-only receipt: bind a computed Sonar gate to the checked out revision and target files.
-export async function makeAttestation({ metadata, token, revision, files, fetcher = fetch }) {
+export async function makeAttestation({ metadata, token, revision, files, patch, fetcher = fetch }) {
   if (!token) throw new Error('SONAR_TOKEN is required.');
   const fields = Object.fromEntries(metadata.split(/\r?\n/).filter(line => line.includes('=')).map(line => {
     const at = line.indexOf('=');
@@ -29,7 +29,8 @@ export async function makeAttestation({ metadata, token, revision, files, fetche
   for (const file of files) hashes[file.name] = createHash('sha256').update(file.contents).digest('hex');
   return {
     generatedAt: new Date().toISOString(), revision, projectKey: fields.projectKey,
-    analysisId: task.analysisId, qualityGate: projectStatus.status, targetSha256: hashes
+    analysisId: task.analysisId, qualityGate: projectStatus.status, targetSha256: hashes,
+    ...(patch ? { tirionPatchSha256: createHash('sha256').update(patch).digest('hex') } : {})
   };
 }
 
@@ -42,6 +43,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     metadata: await readFile('sonar-report-task.txt', 'utf8'),
     token: process.env.SONAR_TOKEN,
     revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    patch: await readFile('runs/evidence-controlled-20261224/tirion.patch'),
     files
   });
   await writeFile('sonar-attestation.json', `${JSON.stringify(receipt, null, 2)}\n`);

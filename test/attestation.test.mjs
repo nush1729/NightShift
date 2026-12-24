@@ -12,11 +12,12 @@ test('attestation binds a computed gate to revision and target hashes', async ()
     return { ok: true, json: async () => body };
   };
   const input = { metadata: 'ceTaskId=task-1\nprojectKey=project', token: 'fixture',
-    revision: 'revision', files: [{ name: 'package.json', contents: 'abc' }], fetcher };
+    revision: 'revision', files: [{ name: 'package.json', contents: 'abc' }], patch: 'abc', fetcher };
   const result = await makeAttestation(input);
   assert.equal(result.qualityGate, 'OK');
   assert.equal(result.revision, 'revision');
   assert.equal(result.targetSha256['package.json'], 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(result.tirionPatchSha256, result.targetSha256['package.json']);
   assert.match(requests[1], /analysisId=analysis-1/);
   await assert.rejects(makeAttestation({ ...input, token: '' }), /SONAR_TOKEN/);
   await assert.rejects(makeAttestation({ ...input, metadata: '' }), /incomplete/);

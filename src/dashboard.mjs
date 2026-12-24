@@ -81,7 +81,7 @@ function timeline(steps, interruptions) {
   </section>`;
 }
 
-const dawn = `<svg class="dawn" viewBox="0 0 320 152" aria-hidden="true" fill="none">
+export const dawn = `<svg class="dawn" viewBox="0 0 320 152" aria-hidden="true" fill="none">
   <circle cx="181" cy="105" r="93" stroke="#37455f"/><circle cx="181" cy="105" r="72" stroke="#536078"/>
   <path fill="currentColor" d="M129 105a52 52 0 0 1 104 0Z"/>
   <path fill="#3a4965" d="m15 106 67-46 71 46m50 0 54-32 52 32"/>
