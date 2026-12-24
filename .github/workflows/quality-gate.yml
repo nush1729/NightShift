@@ -37,3 +37,15 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=600
+            -Dsonar.scanner.metadataFilePath=sonar-report-task.txt
+      - name: Record computed gate and target hashes
+        run: node scripts/sonar-attestation.mjs
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Upload quality gate evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-quality-gate-attestation
+          path: sonar-attestation.json
+          if-no-files-found: error
+          retention-days: 7

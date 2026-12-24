@@ -7,3 +7,5 @@ The local run had Sonar disabled and was not merge eligible. The project CI sepa
 The recovery exercise killed a real process during its Tirion stage and resumed the same checkpoint. The resumed run completed with two changed files and passing local tests. Its local Sonar gate was disabled. The two recovery JSONL files contain the recorded process and workflow events with local paths removed.
 
 The screenshots and silent evidence replay show the report UI, actual patch and recovery timestamps. The replay is assembled from saved evidence; it is not a live recording of Tirion's interface. To regenerate it on macOS, install Pillow and ffmpeg and run `python3 scripts/render-demo.py`.
+
+The Sonar CI job uploads a gate attestation with the analysis ID, checked out revision and hashes of the controlled target files. This is a separate project scan; it does not retroactively turn the local run's disabled gate into a pass.
