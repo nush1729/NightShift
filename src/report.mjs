@@ -1,4 +1,6 @@
-import { writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
+import { renderDashboard } from './dashboard.mjs';
 import { buildReceipt } from './receipt.mjs';
 
 const time = value => value ? new Date(value).toLocaleString() : 'not recorded';
@@ -12,6 +14,9 @@ export function renderReport(state, runId, receipt = buildReceipt(state)) {
   const policy = findings?.raw?.policy;
   const patch = receipt.tirion.diff;
   const { local, sonar } = receipt.verification;
+  const changeSummary = patch?.files?.length
+    ? `Changes are left in the working tree for human review (${patch.files.length} file(s)).`
+    : 'No code changes were made during this run.';
   const table = entries.map(([name, step]) => `| ${name} | ${step.status} | ${step.error ? oneLine(step.error) : summarize(step.output)} |`).join('\n') || '| none | not started | No steps recorded |';
   const attention = unfinished.length
     ? unfinished.map(([name, step]) => `- **${name}** (${step.status}): ${step.error ? oneLine(step.error) : 'did not finish'}`).join('\n')
@@ -27,7 +32,7 @@ export function renderReport(state, runId, receipt = buildReceipt(state)) {
 
 ## Executive handover
 
-${done.length} workflow steps completed; ${unfinished.length} need attention. Changes are left in the working tree for human review. This report reflects recorded command output and does not imply a passing SonarQube gate unless one is explicitly shown below.
+${done.length} workflow steps completed; ${unfinished.length} need attention. ${changeSummary} This report reflects recorded command output and does not imply a passing SonarQube gate unless one is explicitly shown below.
 
 **Merge eligible:** ${receipt.mergeEligible ? 'yes, pending human review' : 'no'}
 ${receipt.blockers.map(item => `- ${oneLine(item)}`).join('\n')}
@@ -72,7 +77,49 @@ function summarize(value) {
   return oneLine(text.slice(0, 180));
 }
 
-export async function writeReport(state, runDir, runId, receipt) {
+export async function writeReport(state, runDir, runId, receipt = buildReceipt(state)) {
   await mkdir(runDir, { recursive: true });
-  await writeFile(`${runDir}/morning-report.md`, renderReport(state, runId, receipt));
+  const markdown = renderReport(state, runId, receipt);
+  await writeFile(`${runDir}/morning-report.md`, markdown);
+  await writeFile(`${runDir}/morning-report.html`, renderDashboard(state, runId, receipt));
+  return markdown;
+}
+
+// Replay the recorded decision, never compare an archived run to today's workspace.
+async function savedReceipt(state, runDir, runId) {
+  let saved;
+  try {
+    saved = JSON.parse(await readFile(`${runDir}/change-receipt.json`, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+  }
+  // Only a matching receipt can attest to the final workspace comparison. Recheck
+  // all other blockers from the checkpoint, including the patch vs. verified tree.
+  const expected = buildReceipt(state, state.steps?.verify?.output?.tree);
+  const recorded = {
+    ...expected,
+    generatedAt: saved?.generatedAt,
+    blockers: saved?.blockers,
+    mergeEligible: saved?.mergeEligible
+  };
+  // A resumed run may reuse every step but stop before replacing its old receipt.
+  const issued = Date.parse(saved?.generatedAt);
+  const current = Number.isFinite(issued) && (!state.finishedAt || issued >= Date.parse(state.finishedAt));
+  if (state.runId !== runId || !current || !Array.isArray(saved.blockers) || !isDeepStrictEqual(saved, recorded)) {
+    const fallback = buildReceipt(state);
+    fallback.mergeEligible = false;
+    fallback.blockers.unshift('Saved change receipt is missing, invalid, stale or inconsistent with the checkpoint.');
+    fallback.generatedAt = null;
+    return fallback;
+  }
+  const blockers = [...new Set([...saved.blockers, ...expected.blockers])];
+  if (saved.mergeEligible !== true && !blockers.length) blockers.push('Saved receipt does not authorize merge eligibility.');
+  if (!state.finishedAt && !blockers.length) blockers.push('Run completion was not recorded.');
+  return { ...saved, blockers, mergeEligible: blockers.length === 0 };
+}
+
+export async function regenerateReport(runDir, runId) {
+  // Unlike loadState, a missing checkpoint must not create a new run or timestamp.
+  const state = JSON.parse(await readFile(`${runDir}/checkpoint.json`, 'utf8'));
+  return writeReport(state, runDir, runId, await savedReceipt(state, runDir, runId));
 }

@@ -51,7 +51,7 @@ npm run nightshift
 
 Each invocation performs one shift: inspect `npm outdated`, `npm audit`, and Git status; ask the Omega Night Scout (Claude plan via Omega) to triage evidence; hand findings to Tirion (ChatGPT plan) for implementation; run the target's `test` script (or `check` script if no test script exists); and ask the Omega Night Reviewer to write a candid handover. `npm run coverage` produces the LCOV report consumed by SonarQube Cloud. Local SonarScanner is optional and runs only when `SONAR_ENABLED=true`.
 
-Every code change goes through Tirion. A failed local check or SonarQube gate blocks the run from being marked verified. The included GitHub Actions workflow waits for the SonarQube Cloud gate. In GitHub repository settings, make the `SonarQube quality gate` check required on the default branch and disallow bypasses; the workflow cannot enforce repository branch protection by itself.
+Every code change goes through Tirion. A failed local check or SonarQube gate blocks the run from being marked verified. The included GitHub Actions workflow waits for the SonarQube Cloud gate. The repository's active `Protect main with SonarQube` ruleset requires a PR and this status check, with no bypass list.
 
 ### USP: risk budget and evidence ledger
 
@@ -65,7 +65,11 @@ RUN_ID=night-one npm run nightshift
 
 For a scheduled multi-cycle shift, use `npm run watch`. It starts a fresh timestamped run each interval until `SHIFT_HOURS` elapses. Keep the process running and untouched for the full six-hour evidence window.
 
-Completed stages are skipped on restart. A stage marked failed is retried. The checkpoint write is atomic. `npm run report -- <run-id>` renders the report from saved state.
+Completed stages are skipped on restart. A stage marked failed is retried. The checkpoint write is atomic.
+
+Open `runs/<run-id>/morning-report.html` directly in a browser after a completed or failed run. The dashboard works offline, with no JavaScript or external assets. Expand the evidence sections for command output and tree IDs. `morning-report.md` remains alongside it with the raw findings.
+
+`npm run report -- <run-id>` rebuilds both files and prints Markdown from `checkpoint.json` and `change-receipt.json`. It does not restart workers, rerun checks or inspect the current workspace. Eligibility describes the saved snapshot; a missing or inconsistent receipt blocks eligibility. Review the current diff before approving anything. Reports can contain private paths and command output; review them before sharing screenshots or files.
 
 ## What the report tells you
 
@@ -77,14 +81,14 @@ Tirion is the intended coding agent for this project. To make its role auditable
 
 > Review the Nightshift Janitor architecture and code. Improve the Omega-to-Tirion overnight dependency maintenance workflow, preserving atomic restart checkpoints, readable timestamped logs, conservative changes, explicit verification, and the honest morning handover. Run `npm run check`. Do not commit, push, or claim a SonarQube gate passed unless you have evidence.
 
-Record the actual Tirion session and SonarQube project link in your submission materials. This repository does not claim that Tirion or SonarQube has already run.
+Record the actual Tirion session and SonarQube project link in your submission materials. Tirion has implemented the report dashboard. Fixture tests and a passing main quality gate are not evidence of a six-hour unattended run.
 
 ## Merge gate setup
 
 1. The public project is connected to SonarQube Cloud as `nush1729_NightShift` under organization `nush1729`.
 2. Add the Sonar project token as the GitHub Actions secret `SONAR_TOKEN`. Keep it out of `.env`, commits, chat, and logs. The checked-in `.env.example` already has the public organization and project key.
-3. SonarQube Cloud must use CI-based analysis when the included `SonarQube quality gate` workflow is enabled. Automatic analysis and CI analysis cannot run together. The project was switched to CI-based analysis after GitHub Actions reported that conflict; wait for a successful workflow before claiming the gate passes.
-4. In GitHub branch protection or rulesets, require the `SonarQube quality gate` check before merge and turn off bypass exceptions.
+3. SonarQube Cloud uses CI-based analysis; Automatic Analysis is disabled to avoid duplicate-analysis failures. The latest main workflow passed, and Sonar reported a passing gate with 88.2% new-code coverage.
+4. The active `Protect main with SonarQube` ruleset targets `main`, requires pull requests and the `SonarQube quality gate` status, requires an up-to-date branch, and has no bypass list.
 5. This app does not merge PRs automatically, even when the gate passes.
 
 ## Demo outline (under 3 minutes)
@@ -96,7 +100,7 @@ Record the actual Tirion session and SonarQube project link in your submission m
 
 ## Hackathon status
 
-The published hackathon deadline was Dec 23, 2026. WeMakeDevs later announced late submissions are open, but judging and prize eligibility for late entries have not been confirmed. This is a personal project in progress. Omega is signed in with Claude Pro and Tirion with ChatGPT Plus. SonarQube Cloud is set to CI-based analysis; the latest observed GitHub workflow failed because Automatic Analysis was also enabled. Automatic Analysis has since been disabled, and a new run is required to establish the gate result. No Sonar pass, required GitHub branch rule, six-hour run, crash-recovery demo, or overnight evidence is claimed.
+The published hackathon deadline was Dec 23, 2026. WeMakeDevs later announced late submissions are open, but judging and prize eligibility for late entries have not been confirmed. This is a personal project in progress. Omega is signed in with Claude Pro and Tirion with ChatGPT Plus. The latest main SonarQube quality gate passed with 88.2% coverage on new code. The active GitHub ruleset requires the Sonar check for pull requests into `main`. No real six-hour unattended run, demo video, or hackathon crash-recovery recording exists yet.
 
 ## Other tools
 
