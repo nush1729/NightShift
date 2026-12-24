@@ -9,6 +9,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--watch-id')
 parser.add_argument('--workspace')
 parser.add_argument('--node')
+parser.add_argument('--publish-repository')
 parser.add_argument('--uninstall', action='store_true')
 args = parser.parse_args()
 label = 'org.nightshift.janitor.supervisor'
@@ -27,6 +28,8 @@ if not all([args.watch_id, args.workspace, args.node]):
 import re
 if not re.fullmatch(r'watch-[a-zA-Z0-9._-]+', args.watch_id):
     parser.error('Invalid watch ID')
+if args.publish_repository and not re.fullmatch(r'[a-zA-Z0-9-]+/[a-zA-Z0-9._-]+', args.publish_repository):
+    parser.error('Invalid GitHub repository')
 root = Path.cwd().resolve()
 node = Path(args.node).resolve()
 workspace = Path(args.workspace).resolve()
@@ -51,6 +54,8 @@ config = {
     'StandardOutPath': str(log / 'launchd.log'),
     'StandardErrorPath': str(log / 'launchd.log'),
 }
+if args.publish_repository:
+    config['EnvironmentVariables']['NIGHTSHIFT_PUBLISH_REPOSITORY'] = args.publish_repository
 with agent.open('xb') as stream:
     plistlib.dump(config, stream)
 try:
