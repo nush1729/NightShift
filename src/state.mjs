@@ -19,6 +19,10 @@ export async function saveState(path, state) {
 export async function once(state, path, name, action) {
   const existing = state.steps[name];
   if (existing?.status === 'done') return existing.output;
+  // "running" on load means the previous process died mid-stage. Keep that fact for the report.
+  if (existing?.status === 'running') {
+    (state.interruptions ??= []).push({ stage: name, startedAt: existing.startedAt, detectedAt: new Date().toISOString() });
+  }
   state.steps[name] = { status: 'running', startedAt: new Date().toISOString() };
   await saveState(path, state);
   try {
