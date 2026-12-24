@@ -143,6 +143,7 @@ test('with no approved candidates Tirion is skipped', () => {
   assert.equal(f.receipt().tirion.invoked, false);
   assert.match(f.read('morning-report.html'), /Skipped: no policy-approved candidates/);
   assert.match(f.read('morning-report.md'), /No code changes were made during this run/);
+  assert.doesNotMatch(f.read('morning-report.md'), /Review the generated diff/);
   assert.equal(existsSync(join(f.root, 'prompts.txt')), false);
 });
 
