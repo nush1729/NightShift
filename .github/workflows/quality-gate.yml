@@ -23,6 +23,10 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run coverage
+      - name: Verify the controlled maintenance target
+        run: |
+          npm ci --prefix examples/controlled-target --ignore-scripts
+          npx c8 --reporter=lcov --reports-dir=coverage/controlled node --test examples/controlled-target/test/*.test.mjs
       - name: Scan and wait for the quality gate
         uses: SonarSource/sonarqube-scan-action@v8.3.0
         env:
@@ -33,3 +37,15 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=600
+            -Dsonar.scanner.metadataFilePath=${{ github.workspace }}/sonar-report-task.txt
+      - name: Record computed gate and target hashes
+        run: node scripts/sonar-attestation.mjs
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Upload quality gate evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-quality-gate-attestation
+          path: sonar-attestation.json
+          if-no-files-found: error
+          retention-days: 7

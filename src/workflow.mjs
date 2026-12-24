@@ -8,6 +8,7 @@ import { applyPolicy, buildDecisionCards, dependencyViolations } from './policy.
 import { readNpmResult, sonarGate } from './evidence.mjs';
 import { changedFiles, headCommit, jsonAt, patchBetween, snapshot } from './git.mjs';
 import { buildReceipt } from './receipt.mjs';
+import { writeConsole } from './console.mjs';
 
 const omegaBin = process.env.OMEGA_BIN ?? 'omega';
 const omegaProvider = process.env.OMEGA_AGENT_PROVIDER ?? 'claude-code';
@@ -193,6 +194,7 @@ async function writeEvidence(state) {
   const receipt = buildReceipt(state, currentTree);
   await writeFile(resolve(runDir, 'change-receipt.json'), `${JSON.stringify(receipt, null, 2)}\n`);
   await writeReport(state, runDir, runId, receipt);
+  await writeConsole(resolve('runs'));
 }
 
 export async function runShift(id = process.env.RUN_ID ?? new Date().toISOString().replaceAll(':', '-')) {
@@ -240,17 +242,49 @@ export async function runShift(id = process.env.RUN_ID ?? new Date().toISOString
   }
 }
 
-export async function watchShift() {
+export async function watchShift({
+  runCycle = runShift, now = Date.now, persist = saveState,
+  sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
+} = {}) {
   const durationMs = Number(process.env.SHIFT_HOURS ?? 8) * 60 * 60 * 1000;
   const intervalMs = Number(process.env.SHIFT_INTERVAL_MINUTES ?? 30) * 60 * 1000;
-  const end = Date.now() + durationMs;
-  while (Date.now() < end) {
-    const id = new Date().toISOString().replaceAll(':', '-');
-    // One failed cycle must not end the watch; it is already recorded in that run's report.
-    try { await runShift(id); }
-    catch (error) { console.error(`Run ${id} failed: ${error.message}`); process.exitCode = 1; }
-    const remaining = end - Date.now();
-    if (remaining <= 0) break;
-    await new Promise(resolvePromise => setTimeout(resolvePromise, Math.min(intervalMs, remaining)));
+  if (!Number.isFinite(durationMs) || durationMs <= 0 || !Number.isFinite(intervalMs) || intervalMs <= 0) {
+    throw new Error('SHIFT_HOURS and SHIFT_INTERVAL_MINUTES must be positive finite numbers.');
+  }
+  const start = now();
+  const end = start + durationMs;
+  const watchId = process.env.WATCH_ID ?? `watch-${new Date(start).toISOString().replaceAll(':', '-')}`;
+  if (!/^watch-[a-zA-Z0-9._-]+$/.test(watchId)) throw new Error('Invalid WATCH_ID.');
+  const path = resolve('runs', watchId, 'watch-status.json');
+  const status = {
+    processId: process.pid, startedAt: new Date(start).toISOString(), plannedEnd: new Date(end).toISOString(),
+    status: 'running', completedCycles: 0, failedCycles: 0
+  };
+  await persist(path, status);
+  try {
+    while (now() < end) {
+      const id = new Date(now()).toISOString().replaceAll(':', '-');
+      status.currentRun = id;
+      await persist(path, status);
+      // One failed cycle must not end the watch; it is already recorded in that run's report.
+      try { await runCycle(id); status.completedCycles++; }
+      catch (error) {
+        console.error(`Run ${id} failed: ${error.message}`);
+        status.failedCycles++;
+        process.exitCode = 1;
+      }
+      delete status.currentRun;
+      await persist(path, status);
+      const remaining = end - now();
+      if (remaining <= 0) break;
+      await sleep(Math.min(intervalMs, remaining));
+    }
+  } catch (error) {
+    status.status = 'failed';
+    throw error;
+  } finally {
+    if (status.status === 'running') status.status = status.failedCycles ? 'completed with errors' : 'completed';
+    status.finishedAt = new Date(now()).toISOString();
+    await persist(path, status);
   }
 }

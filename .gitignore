@@ -1,6 +1,8 @@
 .env
 runs/*
 !runs/.gitkeep
+!runs/evidence-controlled-20261224/
+!runs/evidence-controlled-20261224/**
 node_modules/
 coverage/
 *.log

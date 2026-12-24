@@ -1,0 +1,5 @@
+{"at":"2026-12-24T05:36:14.193142+00:00","event":"target.prepared"}
+{"at":"2026-12-24T05:36:14.195324+00:00","event":"worker.started"}
+{"at":"2026-12-24T05:36:40.302982+00:00","event":"worker.interrupted","exitCode":-9,"stage":"tirion"}
+{"at":"2026-12-24T05:36:40.318036+00:00","event":"worker.resumed"}
+{"at":"2026-12-24T05:38:38.075971+00:00","event":"worker.finished","exitCode":0}
