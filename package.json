@@ -1,0 +1,19 @@
+{
+  "name": "nightshift-janitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Crash-resilient overnight dependency and quality maintenance crew",
+  "scripts": {
+    "nightshift": "node --env-file-if-exists=.env src/cli.mjs run",
+    "watch": "node --env-file-if-exists=.env src/cli.mjs watch",
+    "report": "node --env-file-if-exists=.env src/cli.mjs report",
+    "check": "node --check src/cli.mjs && node --check src/workflow.mjs && node --check src/state.mjs && node --check src/report.mjs"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.8.2",
+    "@future-agi/omega-memory": "^1.8.2",
+    "@future-agi/omega-sdk": "^1.8.2"
+  },
+  "engines": { "node": ">=22.18.0" }
+}
