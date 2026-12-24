@@ -43,7 +43,7 @@ function fixture({ outdated = outdatedPatch, audit = { vulnerabilities: {} }, ti
 
   const run = (env = {}) => spawnSync(process.execPath, [cli, 'run'], {
     cwd: root, encoding: 'utf8',
-    env: { PATH: `${bin}${delimiter}${process.env.PATH}`, WORKSPACE: repo, RUN_ID: 'r', OMEGA_BIN: join(bin, 'omega'), TIRION_BIN: join(bin, 'tirion'), ...env }
+    env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, WORKSPACE: repo, RUN_ID: 'r', OMEGA_BIN: join(bin, 'omega'), TIRION_BIN: join(bin, 'tirion'), ...env }
   });
   const read = file => readFileSync(join(root, 'runs', 'r', file), 'utf8');
   return { root, repo, run, read, receipt: () => JSON.parse(read('change-receipt.json')) };

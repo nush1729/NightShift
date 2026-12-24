@@ -2,4 +2,5 @@
 runs/*
 !runs/.gitkeep
 node_modules/
+coverage/
 *.log
