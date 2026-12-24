@@ -21,6 +21,11 @@ export function assessHeartbeat(samples, now = Date.now()) {
   return { state: 'healthy', largestGap };
 }
 
+export function restartDecision(previousFailedStarts, completedCycles) {
+  const failedStarts = completedCycles > 0 ? 0 : previousFailedStarts + 1;
+  return { failedStarts, blocked: failedStarts >= 3 };
+}
+
 function watchIdentity(pid) {
   if (!Number.isSafeInteger(pid) || pid <= 1) return null;
   try {
@@ -79,7 +84,6 @@ export async function supervise(initialId) {
   if (['complete', 'blocked'].includes(state.state)) { await unlink(lockPath); return; }
   const env = { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH ?? '/usr/bin:/bin'}`,
     SHIFT_HOURS: '6.1', SHIFT_INTERVAL_MINUTES: '30', SONAR_ENABLED: 'false', OMEGA_AGENT_PROVIDER: 'claude-code' };
-  const maxRestarts = 3;
   let pendingReason;
   await emit('supervisor.started', { watchId: state.watchId });
   while (true) {
@@ -123,9 +127,11 @@ export async function supervise(initialId) {
         for (let i = 0; i < 100 && watchIdentity(status.processId) === identity; i++) await delay(100);
         if (watchIdentity(status.processId) === identity) throw new Error('Previous watch did not stop.');
       }
-      if (state.restarts >= maxRestarts) {
+      const decision = restartDecision(state.failedStarts ?? 0, status?.completedCycles ?? 0);
+      state.failedStarts = decision.failedStarts;
+      if (decision.blocked) {
         state.state = 'blocked';
-        state.reason = 'Automatic restart limit reached';
+        state.reason = 'Three consecutive watches stopped before completing a cycle';
         await atomicJson(statusPath, state);
         await emit('supervisor.blocked', { reason: state.reason });
         await unlink(lockPath);
