@@ -43,7 +43,9 @@ test('all artifact text is inert, including details, titles, paths and errors', 
   assert.ok(html.includes(`policy violation: ${escaped}`));
   assert.ok(html.includes(`<pre>${escaped}</pre>`));
   assert.ok(!html.includes(attack));
-  assert.doesNotMatch(html, /<(script|img|link|iframe|object|embed|base)\b|\b(?:src|href)=['"]|@import|url\(/i);
+  assert.doesNotMatch(html, /<(script|img|link|iframe|object|embed|base)\b|\bsrc=['"]|@import|url\(/i);
+  const links = [...html.matchAll(/\bhref="([^"]*)"/g)].map(match => match[1]);
+  assert.deepEqual(links, ['#overview', '#workflow', '#verification', '#risk', '#history']);
   assert.match(html, /default-src 'none'/);
 });
 

@@ -10,7 +10,7 @@ const field = (label, value) => `<div><dt>${label}</dt><dd>${text(value)}</dd></
 
 function badge(status) {
   let tone = 'neutral';
-  if (['passed', 'ok', 'done'].includes(status)) tone = 'good';
+  if (['passed', 'ok', 'done', 'completed'].includes(status)) tone = 'good';
   if (['failed', 'not_computed', 'error'].includes(status)) tone = 'bad';
   return `<span class="badge ${tone}">${text(status).replaceAll('_', ' ')}</span>`;
 }
@@ -57,9 +57,13 @@ function queue(title, cards) {
 }
 
 function risk(policy) {
-  if (!policy) return '<section><h2>Risk decisions</h2><p>No policy decisions recorded.</p></section>';
-  return `<section><h2>Risk decisions</h2>
+  if (!policy) return '<section id="risk"><h2>Risk decisions</h2><p>No policy decisions recorded.</p></section>';
+  const total = policy.candidates.length + policy.held.length;
+  const candidatePercent = total ? Math.round(100 * policy.candidates.length / total) : 0;
+  return `<section id="risk"><div class="section-heading"><div><p class="eyebrow">Policy decisions</p><h2>Risk decisions</h2></div><span class="section-note">${total} findings</span></div>
     <p class="hint">Exposure: ${text(policy.exposure)} · Candidate risk: ${text(policy.estimatedRiskRemoved)} · Automatic limits: ${text(policy.policy.maxChanges)} changes, ${text(policy.policy.maxAutomaticRisk)} risk per finding</p>
+    <div class="risk-bar ${total ? '' : 'risk-empty'}" role="img" aria-label="${policy.candidates.length} automatic candidates and ${policy.held.length} held findings"><span style="width:${candidatePercent}%"></span></div>
+    <div class="risk-legend"><span><i class="legend-auto"></i>Automatic · ${policy.candidates.length}</span><span><i class="legend-held"></i>Human review · ${policy.held.length}</span></div>
     <div class="split">${queue('Automatic candidates', policy.candidates)}${queue('Held for human review', policy.held)}</div>
   </section>`;
 }
@@ -71,7 +75,7 @@ function timeline(steps, interruptions) {
     ${step.error ? `<pre>${text(step.error)}</pre>` : ''}</li>`);
   const history = interruptions.map(item => `<li><strong>${text(item.stage)}</strong>
     <div class="hint">Started: ${date(item.startedAt)} · Detected: ${date(item.detectedAt)}</div></li>`);
-  return `<section><h2>Run history</h2>
+  return `<section id="history"><h2>Run history</h2>
     ${stages.length ? `<ol>${stages.join('')}</ol>` : '<p>No stages recorded.</p>'}
     <h3>Interruptions</h3>${history.length ? `<ul>${history.join('')}</ul>` : '<p>None recorded.</p>'}
   </section>`;
@@ -87,10 +91,25 @@ const dawn = `<svg class="dawn" viewBox="0 0 320 152" aria-hidden="true" fill="n
   <path stroke="#fff" stroke-linecap="round" d="M39 39h8m-4-4v8m227-11h10m-5-5v10M110 15h4m-2-2v4M65 22h1m181 33h1"/>
 </svg>`;
 
+function workflowMap(steps) {
+  const stages = [
+    ['inspect', '01', 'Scout', 'Inspect and prioritize'],
+    ['tirion', '02', 'Tirion', 'Implement approved changes'],
+    ['verify', '03', 'Reviewer', 'Verify and hand over']
+  ];
+  return `<section id="workflow" class="workflow"><div class="section-heading"><div><p class="eyebrow">Execution map</p><h2>Agent handoffs</h2></div><span class="section-note">Saved checkpoint</span></div>
+    <ol class="stage-grid">${stages.map(([key, number, name, description]) => {
+      const status = key === 'tirion' && steps[key]?.output?.skippedReason ? 'skipped' : steps[key]?.status ?? 'not_run';
+      return `<li class="stage ${status === 'failed' ? 'stage-failed' : status === 'done' ? 'stage-done' : ''}">
+        <div class="stage-top"><span class="stage-number">${number}</span>${badge(status)}</div>
+        <h3>${name}</h3><p>${description}</p></li>`;
+    }).join('')}</ol></section>`;
+}
+
 function verdict(receipt, policy, failed) {
   const { mergeEligible, blockers, tirion, interruptions } = receipt;
-  return `<section class="verdict ${mergeEligible ? 'eligible' : ''}">
-    <div class="sky"><div><p class="label">Merge eligibility</p>
+  return `<section id="overview" class="verdict ${mergeEligible ? 'eligible' : ''}">
+    <div class="sky"><div><p class="label"><span class="signal" aria-hidden="true"></span> Merge eligibility</p>
       <h2>${mergeEligible ? 'Eligible for human review' : 'Not eligible to merge'}</h2>
       ${mergeEligible ? '<p>Automated checks passed. Human approval is still required.</p>' : list(blockers)}
       ${failed?.error ? `<p class="reason">${text(failed.error).split('\n')[0]}</p>` : ''}
@@ -113,15 +132,17 @@ export function renderDashboard(state, runId, receipt) {
   <style>${styles}</style>
 </head><body>
 <header>
-  <div><div class="brand"><span aria-hidden="true"></span>Nightshift Janitor</div><h1>Morning report</h1></div>
+  <div><div class="brand"><span aria-hidden="true"></span>Nightshift Janitor</div><h1>Morning report</h1><p class="subtitle">Engineering handover · Evidence console</p></div>
   <div class="identity"><div class="row"><strong>Run ${text(runId)}</strong>${badge(status)}</div>
     <p class="hint">Started: ${date(state.startedAt ?? state.createdAt)}<br>Finished: ${date(state.finishedAt)}</p>
   </div>
 </header>
+<nav aria-label="Report sections"><a href="#overview">Overview</a><a href="#workflow">Agent handoffs</a><a href="#verification">Verification</a><a href="#risk">Risk</a><a href="#history">History</a></nav>
 <main>
   ${verdict(receipt, policy, failed)}
+  ${workflowMap(steps)}
   <div class="split">
-    <section><h2>Verification</h2>
+    <section id="verification"><h2>Verification</h2>
       ${evidence('Local checks', receipt.verification.local)}${evidence('SonarQube quality gate', receipt.verification.sonar)}
       ${inspection(receipt.inspection)}
     </section>

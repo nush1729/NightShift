@@ -1,6 +1,8 @@
 import { resolve } from 'node:path';
 import { regenerateReport } from './report.mjs';
 import { runShift, watchShift } from './workflow.mjs';
+import { mkdir } from 'node:fs/promises';
+import { writeConsole } from './console.mjs';
 
 const [action = 'run', ...args] = process.argv.slice(2);
 if (action === 'report') {
@@ -13,6 +15,10 @@ if (action === 'report') {
   await runShift();
 } else if (action === 'watch') {
   await watchShift();
+} else if (action === 'console') {
+  const directory = resolve('runs');
+  await mkdir(directory, { recursive: true });
+  console.log(await writeConsole(directory));
 } else {
-  throw new Error('Usage: node src/cli.mjs [run|watch|report <run-id>]');
+  throw new Error('Usage: node src/cli.mjs [run|watch|console|report <run-id>]');
 }

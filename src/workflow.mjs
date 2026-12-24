@@ -8,6 +8,7 @@ import { applyPolicy, buildDecisionCards, dependencyViolations } from './policy.
 import { readNpmResult, sonarGate } from './evidence.mjs';
 import { changedFiles, headCommit, jsonAt, patchBetween, snapshot } from './git.mjs';
 import { buildReceipt } from './receipt.mjs';
+import { writeConsole } from './console.mjs';
 
 const omegaBin = process.env.OMEGA_BIN ?? 'omega';
 const omegaProvider = process.env.OMEGA_AGENT_PROVIDER ?? 'claude-code';
@@ -193,6 +194,7 @@ async function writeEvidence(state) {
   const receipt = buildReceipt(state, currentTree);
   await writeFile(resolve(runDir, 'change-receipt.json'), `${JSON.stringify(receipt, null, 2)}\n`);
   await writeReport(state, runDir, runId, receipt);
+  await writeConsole(resolve('runs'));
 }
 
 export async function runShift(id = process.env.RUN_ID ?? new Date().toISOString().replaceAll(':', '-')) {

@@ -16,6 +16,7 @@ Nightshift Janitor performs a cautious overnight dependency and quality review. 
 | Checkpoint store (`state.mjs`) | Atomically persist stage status and outputs before/after work | `runs/<id>/checkpoint.json` |
 | Event log | Append timestamped workflow events | `runs/<id>/events.jsonl` |
 | Report renderer (`report.mjs`, `dashboard.mjs`, `dashboard.css`) | Render Markdown and a self-contained offline dashboard from the checkpoint and receipt on success, failure or explicit replay | `runs/<id>/morning-report.md`, `runs/<id>/morning-report.html` |
+| Shift console (`console.mjs`) | Index saved report files and checkpoint status | `runs/index.html` |
 | Policy engine (`policy.mjs`) | Convert advisories and outdated packages into risk scored cards; cap automatic work | Candidates and held queue in checkpoint |
 | Evidence parser (`evidence.mjs`) | Reject unusable npm inspection output and require a computed Sonar pass | Explicit source and gate statuses |
 | Git evidence (`git.mjs`) | Snapshot workspace trees without touching its real Git index; compare before/after files | Tree IDs and patch basis |

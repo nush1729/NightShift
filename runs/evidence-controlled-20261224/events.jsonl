@@ -1,0 +1,8 @@
+{"at":"2026-12-24T05:31:17.222Z","event":"shift.started"}
+{"at":"2026-12-24T05:31:17.223Z","event":"scout.inspecting"}
+{"at":"2026-12-24T05:31:40.179Z","event":"scout.completed"}
+{"at":"2026-12-24T05:31:40.242Z","event":"tirion.started"}
+{"at":"2026-12-24T05:33:18.740Z","event":"tirion.completed"}
+{"at":"2026-12-24T05:33:18.743Z","event":"reviewer.verifying"}
+{"at":"2026-12-24T05:33:35.095Z","event":"reviewer.completed"}
+{"at":"2026-12-24T05:33:35.215Z","event":"shift.completed"}
