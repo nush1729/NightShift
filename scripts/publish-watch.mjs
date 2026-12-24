@@ -46,6 +46,56 @@ export function publicEvidence(summary, log) {
   return { log: rows.map(row => JSON.stringify(row)).join('\n') + '\n', summary: JSON.stringify(result, null, 2) + '\n' };
 }
 
+// Publish only counts and enumerated outcomes from local receipts.
+export function morningReport(log, receipts) {
+  const rows = log.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+  const completed = rows.filter(row => row.event === 'shift.completed').length;
+  const failed = rows.filter(row => row.event === 'shift.failed').length;
+  const counts = { reviewed: 0, invoked: 0, skipped: 0, localPassed: 0, sonarPassed: 0,
+    sonarDisabled: 0, eligible: 0, missing: 0 };
+  for (const receipt of receipts) {
+    if (!receipt || receipt.version !== 1) { counts.missing++; continue; }
+    counts.reviewed++;
+    if (receipt.tirion?.invoked === true) counts.invoked++;
+    else if (receipt.tirion?.invoked === false) counts.skipped++;
+    if (receipt.verification?.local?.status === 'passed') counts.localPassed++;
+    if (receipt.verification?.sonar?.status === 'passed') counts.sonarPassed++;
+    if (receipt.verification?.sonar?.status === 'disabled') counts.sonarDisabled++;
+    if (receipt.mergeEligible === true) counts.eligible++;
+  }
+  const attention = [
+    ...(failed ? [`${failed} workflow cycle(s) failed.`] : []),
+    ...(counts.missing || counts.reviewed < completed ? ['Some completed cycles lack readable receipts.'] : []),
+    ...(counts.sonarDisabled ? ['SonarQube was disabled in some cycles. Check the independent CI gate before merging.'] : []),
+    ...(counts.skipped ? ['Tirion skipped cycles without an approved change. Review the maintenance backlog.'] : [])
+  ];
+  return ['# NightShift morning report', '', '## Overnight handover', '',
+    `- Completed cycles: ${completed}`, `- Failed cycles: ${failed}`,
+    `- Receipts reviewed: ${counts.reviewed}`, `- Tirion invoked: ${counts.invoked}`,
+    `- Tirion skipped: ${counts.skipped}`, `- Local checks passed: ${counts.localPassed}`,
+    `- Sonar gates passed in cycles: ${counts.sonarPassed}`,
+    `- Sonar disabled in cycles: ${counts.sonarDisabled}`,
+    `- Changes eligible for human review: ${counts.eligible}`, '', '## Needs attention', '',
+    ...(attention.length ? attention.map(item => `- ${item}`) : ['- Review eligible changes and the current CI quality gate before merging.']),
+    '', 'Counts come from recorded cycle receipts. Eligibility does not mean a change was merged.', ''
+  ].join('\n');
+}
+
+async function readCycleReceipts(log) {
+  const rows = log.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+  const receipts = [];
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].event !== 'shift.started' || !safeId(rows[i].run)) continue;
+    const end = rows.slice(i + 1).find(row => row.event === 'shift.completed' ||
+      row.event === 'shift.failed' || row.event === 'shift.started');
+    if (end?.event !== 'shift.completed') continue;
+    try {
+      receipts.push(JSON.parse(await readFile(resolve('runs', rows[i].run, 'change-receipt.json'), 'utf8')));
+    } catch { receipts.push(null); }
+  }
+  return receipts;
+}
+
 const git = (args, options = {}) => {
   const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
   delete env.SONAR_TOKEN;
@@ -79,7 +129,10 @@ export async function publishWatch(id, repo, { runGit = git, callGithub = github
   const files = publicEvidence(JSON.parse(summary), log);
   const branch = `evidence/${id}`;
   const destination = `runs/evidence-${id}`;
-  const paths = { [`${destination}/public-run-log.jsonl`]: files.log, [`${destination}/public-summary.json`]: files.summary };
+  const receipts = await readCycleReceipts(files.log);
+  const paths = { [`${destination}/public-run-log.jsonl`]: files.log,
+    [`${destination}/public-summary.json`]: files.summary,
+    [`${destination}/morning-report.md`]: morningReport(files.log, receipts) };
   let credential;
   try { credential = runGit(['credential', 'fill'], { input: `protocol=https\nhost=github.com\npath=${repo}.git\n\n` }); }
   catch { throw new Error('GitHub credentials are unavailable.'); }

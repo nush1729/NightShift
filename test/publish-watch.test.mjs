@@ -4,7 +4,19 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { publicEvidence, publishWatch } from '../scripts/publish-watch.mjs';
+import { morningReport, publicEvidence, publishWatch } from '../scripts/publish-watch.mjs';
+
+test('morning report exposes outcomes and omissions without receipt contents', () => {
+  const log = [{ event: 'shift.completed' }, { event: 'shift.failed' }].map(JSON.stringify).join('\n');
+  const report = morningReport(log, [{ version: 1, secret: 'private',
+    tirion: { invoked: false }, verification: { local: { status: 'passed' }, sonar: { status: 'disabled' } },
+    mergeEligible: false }]);
+  assert.match(report, /Completed cycles: 1/);
+  assert.match(report, /Failed cycles: 1/);
+  assert.match(report, /Tirion skipped: 1/);
+  assert.match(report, /Sonar disabled in cycles: 1/);
+  assert.doesNotMatch(report, /private/);
+});
 
 test('public evidence strips private fields and requires continuous sampled time', async () => {
   const start = Date.parse('2026-01-01T00:00:00Z');
@@ -69,6 +81,7 @@ test('publisher creates and reuses an evidence branch using a local Git remote',
     assert.equal(posts, 1);
     const saved = git(['--git-dir', remote, 'show', 'refs/heads/evidence/watch-fixture:runs/evidence-watch-fixture/public-summary.json']);
     assert.equal(JSON.parse(saved).observedElapsedMs, 21600000);
+    assert.match(git(['--git-dir', remote, 'show', 'refs/heads/evidence/watch-fixture:runs/evidence-watch-fixture/morning-report.md']), /morning report/);
     assert.match(await readFile(join(folder, 'finalization.json'), 'utf8'), /evidence ready/);
   } finally { process.chdir(previous); }
 });
