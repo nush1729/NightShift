@@ -1,0 +1,12 @@
+{
+  "startedAt": "2026-12-24T11:36:17.498Z",
+  "plannedEnd": "2026-12-24T17:42:17.498Z",
+  "firstPresentAt": "2026-12-24T11:36:17.616Z",
+  "lastPresentAt": "2026-12-24T17:41:55.465Z",
+  "observedStoppedAt": "2026-12-24T17:42:55.621Z",
+  "observedElapsedMs": 21937967,
+  "maxHeartbeatGapMs": 60206,
+  "completedCycles": 12,
+  "failedCycles": 0,
+  "note": "Process presence is sampled. Review cycle receipts for local checks and Sonar status."
+}
