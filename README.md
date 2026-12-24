@@ -45,10 +45,11 @@ The current workspace is this project itself. To scan another repository, set `W
 ```sh
 npm run check
 npm test
+npm run coverage
 npm run nightshift
 ```
 
-Each invocation performs one shift: inspect `npm outdated`, `npm audit`, and Git status; ask the Omega Night Scout (Claude plan via Omega) to triage evidence; hand findings to Tirion (ChatGPT plan) for implementation; run the target's `test` script (or `check` script if no test script exists); and ask the Omega Night Reviewer to write a candid handover. Local SonarScanner is optional and runs only when `SONAR_ENABLED=true`.
+Each invocation performs one shift: inspect `npm outdated`, `npm audit`, and Git status; ask the Omega Night Scout (Claude plan via Omega) to triage evidence; hand findings to Tirion (ChatGPT plan) for implementation; run the target's `test` script (or `check` script if no test script exists); and ask the Omega Night Reviewer to write a candid handover. `npm run coverage` produces the LCOV report consumed by SonarQube Cloud. Local SonarScanner is optional and runs only when `SONAR_ENABLED=true`.
 
 Every code change goes through Tirion. A failed local check or SonarQube gate blocks the run from being marked verified. The included GitHub Actions workflow waits for the SonarQube Cloud gate. In GitHub repository settings, make the `SonarQube quality gate` check required on the default branch and disallow bypasses; the workflow cannot enforce repository branch protection by itself.
 
