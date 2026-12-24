@@ -51,3 +51,26 @@ test('console displays only selected supervisor fields', async t => {
   assert.match(html, /Supervisor activity/);
   assert.doesNotMatch(html, /private/);
 });
+
+test('supervisor display handles missing, invalid and stale records', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'nightshift-supervisor-errors-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.equal(await readSupervisor(dir), null);
+  const folder = join(dir, 'supervisor-nightshift');
+  await mkdir(folder);
+  await writeFile(join(folder, 'supervisor-status.json'), '{invalid');
+  await writeFile(join(folder, 'events.jsonl'), 'not json');
+  assert.equal(await readSupervisor(dir), null);
+  await writeFile(join(folder, 'supervisor-status.json'), JSON.stringify({ state: 'monitoring', updatedAt: 'invalid' }));
+  await writeFile(join(folder, 'events.jsonl'), 'not json\n' + JSON.stringify({ at: 'today', event: 'supervisor.started' }));
+  const supervisor = await readSupervisor(dir);
+  assert.equal(supervisor.fresh, false);
+  assert.equal(supervisor.events.length, 1);
+  const html = renderConsole([], { supervisor });
+  assert.match(html, /Stale/);
+  assert.match(html, /0 restarts/);
+  assert.match(html, /supervisor.started/);
+  await rm(join(folder, 'supervisor-status.json'));
+  await mkdir(join(folder, 'supervisor-status.json'));
+  await assert.rejects(readSupervisor(dir));
+});
