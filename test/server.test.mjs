@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createConsoleServer } from '../src/server.mjs';
@@ -18,6 +18,9 @@ test('local console shows open checkpoints and serves only reports', async t => 
     finishedAt: '2026-01-01T00:01:00Z'
   }));
   await writeFile(join(dir, 'done', 'morning-report.html'), '<html>saved report</html>');
+  await symlink(join(dir, 'done'), join(dir, 'linked'));
+  await mkdir(join(dir, 'linked-file'));
+  await symlink(join(dir, 'done', 'morning-report.html'), join(dir, 'linked-file', 'morning-report.html'));
   const server = createConsoleServer(dir);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -29,6 +32,9 @@ test('local console shows open checkpoints and serves only reports', async t => 
   assert.match(html, /done\/morning-report.html/);
   assert.match(await (await fetch(base + '/done/morning-report.html')).text(), /saved report/);
   assert.equal((await fetch(base + '/done/checkpoint.json')).status, 404);
+  assert.equal((await fetch(base + '/linked/morning-report.html')).status, 404);
+  assert.equal((await fetch(base + '/linked-file/morning-report.html')).status, 404);
+  assert.equal((await fetch(base + '/..%2Fprivate/morning-report.html')).status, 404);
   assert.equal((await fetch(base, { method: 'POST' })).status, 405);
   const blocked = await new Promise((resolve, reject) => {
     const req = request(base, { headers: { host: 'example.com' } }, res => {

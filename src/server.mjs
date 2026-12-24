@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readRuns, readWatches, renderConsole } from './console.mjs';
@@ -22,7 +22,11 @@ export function createConsoleServer(directory) {
       }
       const match = /^\/([a-zA-Z0-9][a-zA-Z0-9._-]*)\/morning-report\.html$/.exec(path);
       if (!match) return fail(404, 'Report not found');
-      const folder = join(directory, match[1]);
+      // Resolve only names returned by the filesystem, never a request path.
+      const entries = await readdir(directory, { withFileTypes: true });
+      const entry = entries.find(item => item.isDirectory() && item.name === match[1]);
+      if (!entry) return fail(404, 'Report not found');
+      const folder = join(directory, entry.name);
       const file = join(folder, 'morning-report.html');
       if (!(await lstat(folder)).isDirectory() || !(await lstat(file)).isFile()) return fail(404, 'Report not found');
       const html = await readFile(file, 'utf8');
