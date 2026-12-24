@@ -14,7 +14,7 @@ root = Path(__file__).resolve().parents[1]
 controlled = root / "runs/evidence-controlled-20261224"
 capture = controlled
 events = lambda path: [json.loads(line) for line in path.read_text().splitlines()]
-recovery_events = events(recovery / "recovery-events.jsonl")
+recovery_events = events(controlled / "recovery-events.jsonl")
 controlled_events = events(controlled / "events.jsonl")
 
 font_path = "/System/Library/Fonts/Supplemental/Arial.ttf"
@@ -53,6 +53,7 @@ patch = (controlled / "tirion.patch").read_text().splitlines()
 changes = [line for line in patch if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
 frames = [
     slide("Shift console", "Saved reports and run status", screenshot=capture / "shift-console.jpg"),
+    slide("Live watch", "Observed process presence and elapsed time", screenshot=capture / "live-watch.jpg"),
     slide("Tirion handoff", "Actual controlled run events", event_lines(controlled_events)),
     slide("Reviewed patch", "Selected lines from the recorded Tirion diff", changes),
     slide("Morning handover", "Local checks passed; local Sonar was disabled", screenshot=capture / "controlled-report.jpg"),

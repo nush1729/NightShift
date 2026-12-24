@@ -69,7 +69,13 @@ Completed stages are skipped on restart. A stage marked failed is retried. The c
 
 Open `runs/<run-id>/morning-report.html` directly in a browser after a completed or failed run. The dashboard works offline, with no JavaScript or external assets. Expand the evidence sections for command output and tree IDs. `morning-report.md` remains alongside it with the raw findings.
 
-Open `runs/index.html` for the shift console, a searchable-by-browser archive of saved reports. The index is refreshed after each run. Use `npm run console` to rebuild it from saved reports. Each report includes an agent handoff map, risk distribution, verification details and recovery history.
+Open `runs/index.html` for the shift console, an archive of saved reports. The index is refreshed after each run. Use `npm run console` to rebuild it from saved reports. Each report includes an agent handoff map, risk distribution, verification details and recovery history.
+
+For a local view that refreshes every 20 seconds, run `npm run serve` and open `http://127.0.0.1:8766/`. It shows saved checkpoints and links to available reports. An open checkpoint does not prove that its worker is still running. The server binds to loopback and serves only the console and report pages.
+
+Watch sessions save their start, planned end and cycle counts in `runs/watch-*/watch-status.json`. The console checks process presence and shows elapsed time; it cannot prove successful work from a PID alone. For an independent local heartbeat, run `python3 scripts/observe-watch.py runs/watch-<id>/watch-status.json`.
+
+See the [live console snapshot](runs/evidence-controlled-20261224/live-watch.jpg) and [evidence replay](runs/evidence-controlled-20261224/nightshift-evidence-replay.mp4). The replay uses saved screenshots and actual event logs; a live Tirion interface recording is still needed for the hackathon demo.
 
 `npm run report -- <run-id>` rebuilds both files and prints Markdown from `checkpoint.json` and `change-receipt.json`. It does not restart workers, rerun checks or inspect the current workspace. Eligibility describes the saved snapshot; a missing or inconsistent receipt blocks eligibility. Review the current diff before approving anything. Reports can contain private paths and command output; review them before sharing screenshots or files.
 
