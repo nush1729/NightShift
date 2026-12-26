@@ -81,14 +81,21 @@ function timeline(steps, interruptions) {
   </section>`;
 }
 
-export const dawn = `<svg class="dawn" viewBox="0 0 320 152" aria-hidden="true" fill="none">
-  <circle cx="181" cy="105" r="93" stroke="#37455f"/><circle cx="181" cy="105" r="72" stroke="#536078"/>
-  <path fill="currentColor" d="M129 105a52 52 0 0 1 104 0Z"/>
-  <path fill="#3a4965" d="m15 106 67-46 71 46m50 0 54-32 52 32"/>
-  <path fill="#253450" d="m0 106 50-28 49 18 25-7 47 17m-8 0 63-21 35 7 39-15 20 29"/>
-  <path stroke="#73819a" d="M0 106h320M32 115h66m162 0h30M58 125h52m133 0h19"/>
-  <path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M127 115h101m-82 10h61m-45 10h28m-14 10h6"/>
-  <path stroke="#fff" stroke-linecap="round" d="M39 39h8m-4-4v8m227-11h10m-5-5v10M110 15h4m-2-2v4M65 22h1m181 33h1"/>
+// Engraved sunrise illustration for the archive masthead.
+const sunLines = Array.from({ length: 22 }, (_, i) => {
+  const y = 19 + i * 4;
+  const half = Math.sqrt(Math.max(0, 51 ** 2 - (y - 69) ** 2));
+  return `<path d="M${180 - half} ${y}h${half * 2}" stroke="#ff927d" stroke-width="${i < 9 ? 3 : 1.8}"/>`;
+}).join('');
+const contours = Array.from({ length: 8 }, (_, i) => {
+  const y = 105 + i * 7;
+  return `<path d="M12 ${y} C65 ${y - 22} 103 ${y + 20} 155 ${y} S245 ${y - 17} 328 ${y + 2}" stroke="${i % 3 === 0 ? '#72dfce' : '#a5acff'}" opacity="${.8 - i * .065}"/>`;
+}).join('');
+export const dawn = `<svg class="dawn" viewBox="0 0 340 170" aria-hidden="true" fill="none">
+  <g class="sun-engraving">${sunLines}</g>
+  <g class="contour-engraving" stroke-width="1.2">${contours}</g>
+  <path d="M12 95h316" stroke="#d2fa80" opacity=".7"/>
+  <path d="M20 20h10m-5-5v10M306 31h10m-5-5v10" stroke="#b0b9cb"/>
 </svg>`;
 
 function workflowMap(steps) {
