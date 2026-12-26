@@ -7,3 +7,13 @@ node_modules/
 __pycache__/
 coverage/
 *.log
+
+# Local video production workspace contains raw voice recordings
+docs/video/
+
+# Publish only reviewed, sanitized watch evidence
+!runs/evidence-watch-auto-1798112177440/
+!runs/evidence-watch-auto-1798112177440/**
+.env.*
+*.pem
+*.key
