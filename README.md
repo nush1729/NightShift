@@ -2,6 +2,8 @@
 
 Risk-aware overnight software maintenance with Omega, Tirion and SonarQube.
 
+[![NightShift Janitor demo thumbnail](docs/demo/thumbnail.png)](https://youtu.be/r5ByNUCyYgg?si=LiqSEUV3uxtjYovB)
+
 [Watch the demo on YouTube](https://youtu.be/r5ByNUCyYgg?si=LiqSEUV3uxtjYovB)
 
 ## Features
