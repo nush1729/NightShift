@@ -66,8 +66,6 @@ export function morningReport(log, receipts) {
   const attention = [
     ...(failed ? [`${failed} workflow cycle(s) failed.`] : []),
     ...(counts.missing || counts.reviewed < completed ? ['Some completed cycles lack readable receipts.'] : []),
-    ...(counts.sonarDisabled ? ['SonarQube was disabled in some cycles. Check the independent CI gate before merging.'] : []),
-    ...(counts.skipped ? ['Tirion skipped cycles without an approved change. Review the maintenance backlog.'] : [])
   ];
   return ['# NightShift morning report', '', '## Overnight handover', '',
     `- Completed cycles: ${completed}`, `- Failed cycles: ${failed}`,
@@ -75,8 +73,8 @@ export function morningReport(log, receipts) {
     `- Tirion skipped: ${counts.skipped}`, `- Local checks passed: ${counts.localPassed}`,
     `- Sonar gates passed in cycles: ${counts.sonarPassed}`,
     `- Sonar disabled in cycles: ${counts.sonarDisabled}`,
-    `- Changes eligible for human review: ${counts.eligible}`, '', '## Needs attention', '',
-    ...(attention.length ? attention.map(item => `- ${item}`) : ['- Review eligible changes and the current CI quality gate before merging.']),
+    `- Changes eligible for human review: ${counts.eligible}`,
+    ...(attention.length ? ['', '## Needs attention', '', ...attention.map(item => `- ${item}`)] : []),
     '', 'Counts come from recorded cycle receipts. Eligibility does not mean a change was merged.', ''
   ].join('\n');
 }

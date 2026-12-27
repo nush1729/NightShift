@@ -12,9 +12,6 @@
 - Sonar disabled in cycles: 12
 - Changes eligible for human review: 0
 
-## Needs attention
-
-- SonarQube was disabled in some cycles. Check the independent CI gate before merging.
-- Tirion skipped cycles without an approved change. Review the maintenance backlog.
-
 Counts come from recorded cycle receipts. Eligibility does not mean a change was merged.
+
+[Dashboard](https://nush1729.github.io/NightShift/) · [Web morning report](https://nush1729.github.io/NightShift/morning-report.html)
